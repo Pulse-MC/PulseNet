@@ -56,6 +56,8 @@ public class PulseNet implements ModInitializer, ClientModInitializer {
          new BooleanConfigValue("batchingOffThreadBypass", true)));
    public static final IConfigSetting<?> BATCHING_WRITE_QUEUE = registerConfigSetting(new ConfigSetting<>(
          new BooleanConfigValue("batchingWriteQueue", true)));
+   public static final IConfigSetting<?> BATCHING_FLUSH_ON_RESUME = registerConfigSetting(new ConfigSetting<>(
+         new BooleanConfigValue("batchingFlushOnResume", true)));
    public static final IConfigSetting<?> BATCHING_PACKET_COALESCING = registerConfigSetting(new ConfigSetting<>(
          new BooleanConfigValue("batchingPacketCoalescing", true)));
    public static final IConfigSetting<?> BATCHING_COALESCE_PACKETS = registerConfigSetting(new ConfigSetting<>(

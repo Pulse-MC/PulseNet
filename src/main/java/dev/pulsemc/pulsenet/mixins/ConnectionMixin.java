@@ -1,19 +1,26 @@
 package dev.pulsemc.pulsenet.mixins;
 
+import dev.pulsemc.pulsenet.PulseNet;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
+import io.netty.channel.ChannelHandlerContext;
 import dev.pulsemc.pulsenet.network.ConnectionAccess;
 import dev.pulsemc.pulsenet.network.FlushReason;
 import dev.pulsemc.pulsenet.network.PacketBuffer;
 import dev.pulsemc.pulsenet.network.PacketBufferAccess;
+import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
+import dev.pulsemc.pulsenet.network.probe.PacketProbe;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -28,9 +35,48 @@ public abstract class ConnectionMixin implements ConnectionAccess {
    @Shadow
    private volatile PacketListener packetListener;
    
+   @Shadow
+   @Final
+   private PacketFlow receiving;
+
+   @Unique
+   private @Nullable ConnectionProbe pulsenet$probe;
+
    @Invoker("send")
    public abstract void pulsenet$invokeSend(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush);
-   
+
+   @Inject(method = "channelActive", at = @At("TAIL"))
+   private void pulsenet$installProbe(ChannelHandlerContext ctx, CallbackInfo ci){
+      if(this.receiving == PacketFlow.SERVERBOUND && PulseNet.CONFIG != null && PulseNet.CONFIG.getBoolean(PulseNet.METRICS_ENABLED)){
+         this.pulsenet$probe = PacketProbe.install(this.channel);
+      }
+   }
+
+   // The three hooks below count the work vanilla hands to the event loop from other threads.
+   // They only measure, so they must never stop a server from starting if vanilla changes.
+
+   @Inject(method = "sendPacket", at = @At("HEAD"), require = 0)
+   private void pulsenet$countSendTask(CallbackInfo ci){
+      pulsenet$countOffLoopTask();
+   }
+
+   @Inject(method = "flush", at = @At("HEAD"), require = 0)
+   private void pulsenet$countFlushTask(CallbackInfo ci){
+      pulsenet$countOffLoopTask();
+   }
+
+   @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lio/netty/channel/Channel;flush()Lio/netty/channel/Channel;"), require = 0)
+   private void pulsenet$countTickFlushTask(CallbackInfo ci){
+      pulsenet$countOffLoopTask();
+   }
+
+   @Unique
+   private void pulsenet$countOffLoopTask(){
+      if(this.pulsenet$probe != null && !this.channel.eventLoop().inEventLoop()){
+         this.pulsenet$probe.recordOffLoopTask();
+      }
+   }
+
    /**
     * Flushes the PulseNet buffer before Fabric API's channel registration packets.
     * <p>
@@ -84,5 +130,10 @@ public abstract class ConnectionMixin implements ConnectionAccess {
    @Override
    public void pulsenet$sendNoFlush(Packet<?> packet, @Nullable ChannelFutureListener listener){
       pulsenet$invokeSend(packet, listener, false);
+   }
+
+   @Override
+   public @Nullable ConnectionProbe pulsenet$getProbe(){
+      return this.pulsenet$probe;
    }
 }

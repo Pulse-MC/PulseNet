@@ -1,5 +1,6 @@
 package dev.pulsemc.pulsenet.network;
 
+import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
 import net.minecraft.network.protocol.Packet;
@@ -15,6 +16,9 @@ public interface ConnectionAccess {
    void pulsenet$flushChannel();
    
    void pulsenet$sendNoFlush(Packet<?> packet, @Nullable ChannelFutureListener listener);
+
+   /** Null when the connection is not probed (client side, or metrics were off when it connected). */
+   @Nullable ConnectionProbe pulsenet$getProbe();
 }
 
 

@@ -61,6 +61,11 @@ PulseNet is a server-side Fabric mod. Drop it into your `mods/` folder alongside
 | `/pulse packetNames classes`               | Lists only observed packet class names.                 |
 | `/pulse packetNames channels`              | Lists only observed custom payload channel IDs.         |
 | `/pulse packetNames reset`                 | Clears the observed packet name lists.                  |
+| `/pulse probe`                             | Shows measured traffic for the whole server.            |
+| `/pulse probe top [bytes\|count]`           | Shows the busiest packet types.                         |
+| `/pulse probe player <player>`             | Shows measured traffic for one player.                  |
+| `/pulse probe reset`                       | Starts a new measurement window.                        |
+| `/pulse probe dump [label]`                | Writes the window to a CSV in `pulsenet-probe/`.        |
 
 ### Config Commands
 The following commands can be used to adjust configurable settings in the `pulse.properties` file without a server reboot (Use `/pulse reload` after running these commands to hotswap changes). These commands can be suffixed with a value to set the setting, or used without a value to view the current setting.
@@ -77,6 +82,7 @@ The following commands can be used to adjust configurable settings in the `pulse
 * `/pulse config batchingChatPacketsBypass` When true, chat-related packets bypass the buffer for instant delivery. (default: true)
 * `/pulse config batchingOffThreadBypass` When true, packets sent from off the server thread bypass the buffer. (default: true)
 * `/pulse config batchingWriteQueue` When true, buffered packets are queued and written in a single event loop task instead of calling Connection.send() per packet, eliminating per-packet lambda allocations and cross-thread task scheduling. (default: true)
+* `/pulse config batchingFlushOnResume` When true, queued packets are flushed when vanilla resumes flushing at the end of each tick, so chunk batches finish in the tick they started. Turn off only to compare against the old behaviour. (default: true)
 * `/pulse config batchingPacketCoalescing` When true, packets in the coalesce list are bundled together into BundlePackets on flush, reducing the client's received packet count. (default: true)
 * `/pulse config batchingCoalescePackets` List of packet class names to coalesce into BundlePackets (e.g. particles, sounds). Supports inner classes with dot syntax (Foo.Bar). (default: ClientboundLevelParticlesPacket, ClientboundSoundPacket, ClientboundSoundEntityPacket)
 * `/pulse config batchingCoalesceBundleLimit` Maximum number of sub-packets per BundlePacket. Vanilla client enforces a hard limit of 4096. (default: 4000)
@@ -104,6 +110,7 @@ PulseNet uses the [Fabric Permissions API](https://github.com/lucko/fabric-permi
 | `pulsenet.netstats.bar` | `GAMEMASTERS` | Toggle the metrics boss bar overlay |
 | `pulsenet.netstats.reset` | `GAMEMASTERS` | Reset all metrics counters to zero |
 | `pulsenet.packetnames` | `GAMEMASTERS` | List observed packet class names and channel IDs |
+| `pulsenet.probe` | `GAMEMASTERS` | View, reset and export measured traffic |
 
 ### Config
 Config commands are generated dynamically per config value. The `<name>` below corresponds to the camelCase config key (e.g. `batchingEnabled`, `metricsUpdateInterval`).

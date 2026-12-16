@@ -5,6 +5,7 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
 import dev.pulsemc.pulsenet.PulseNet;
 import dev.pulsemc.pulsenet.mixins.SectionBlocksUpdatePacketAccessor;
+import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.Packet;
@@ -517,6 +518,7 @@ public class PacketBuffer {
                });
                Metrics.physicalCounter.incrementAndGet();
                Metrics.eventLoopTasksSubmitted.incrementAndGet();
+               recordFlushTask(channel);
             }
          }else if(bufferedCount.get() > 0){
             // Write queue disabled — default packets are already in Netty's outbound buffer
@@ -525,6 +527,7 @@ public class PacketBuffer {
                Metrics.totalBytesSent.addAndGet(getPendingBytes());
                connectionAccess.pulsenet$flushChannel();
                Metrics.physicalCounter.incrementAndGet();
+               recordFlushTask(channel);
             }
          }
          
@@ -536,8 +539,15 @@ public class PacketBuffer {
       }
    }
    
+   private void recordFlushTask(Channel channel){
+      ConnectionProbe probe = connectionAccess.pulsenet$getProbe();
+      if(probe != null && !channel.eventLoop().inEventLoop()){
+         probe.recordOffLoopTask();
+      }
+   }
+
    // ─── Pending bytes ──────────────────────────────────────────────────
-   
+
    public long getPendingBytes(){
       Channel channel = connectionAccess.pulsenet$getChannel();
       if(channel != null && channel.unsafe() != null && channel.unsafe().outboundBuffer() != null){
