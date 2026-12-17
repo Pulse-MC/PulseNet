@@ -8,6 +8,7 @@ import dev.pulsemc.pulsenet.utils.TextUtils;
 import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -40,7 +41,7 @@ public abstract class ConfigValue<T>{
    
    public abstract T parseArgumentValue(CommandContext<CommandSourceStack> ctx);
    
-   public abstract CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder);
+   public abstract CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder);
    
    public abstract String getValueString();
    

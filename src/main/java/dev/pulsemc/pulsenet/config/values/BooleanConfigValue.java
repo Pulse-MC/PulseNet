@@ -1,13 +1,14 @@
 package dev.pulsemc.pulsenet.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.pulsemc.pulsenet.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -29,15 +30,15 @@ public class BooleanConfigValue extends ConfigValue<Boolean> {
    
    @Override
    public ArgumentType<Boolean> getArgumentType(){
-      return BoolArgumentType.bool();
+      return BooleanArgument.bool();
    }
    
    @Override
    public Boolean parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      return BoolArgumentType.getBool(ctx, name);
+      return BooleanArgument.getBool(ctx, name);
    }
    
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       Set<String> options = new HashSet<>();
       options.add("true");
       options.add("false");

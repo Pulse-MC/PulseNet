@@ -1,14 +1,14 @@
 package dev.pulsemc.pulsenet.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.pulsemc.pulsenet.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -28,20 +28,20 @@ public class DoubleConfigValue extends ConfigValue<Double> {
    
    @Override
    public Double getFromString(String value){
-      return Mth.clamp(Double.parseDouble(value), limits.min, limits.max);
+      return Math.clamp(Double.parseDouble(value), limits.min, limits.max);
    }
    
    @Override
    public ArgumentType<Double> getArgumentType(){
-      return DoubleArgumentType.doubleArg(limits.min, limits.max);
+      return DoubleArgument.doubleArg(limits.min, limits.max);
    }
    
    @Override
    public Double parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      return DoubleArgumentType.getDouble(ctx, name);
+      return DoubleArgument.getDouble(ctx, name);
    }
    
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       return builder.buildFuture();
    }
    

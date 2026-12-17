@@ -1,7 +1,6 @@
 package dev.pulsemc.pulsenet.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -9,6 +8,8 @@ import dev.pulsemc.pulsenet.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -31,16 +32,16 @@ public class EnumConfigValue<K extends Enum<K> & StringRepresentable> extends Co
    
    @Override
    public ArgumentType<String> getArgumentType(){
-      return StringArgumentType.string();
+      return StringArgument.string();
    }
    
    @Override
    public K parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      String parsedString = StringArgumentType.getString(ctx, name);
+      String parsedString = StringArgument.getString(ctx, name);
       return K.valueOf(this.typeClass,parsedString);
    }
    
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       return getEnumSuggestions(context,builder,typeClass);
    }
    
@@ -49,7 +50,7 @@ public class EnumConfigValue<K extends Enum<K> & StringRepresentable> extends Co
       return String.valueOf(this.value != null ? this.value : this.defaultValue);
    }
    
-   public static <K extends Enum<K> & StringRepresentable> CompletableFuture<Suggestions> getEnumSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder, Class<K> enumClass){
+   public static <K extends Enum<K> & StringRepresentable> CompletableFuture<Suggestions> getEnumSuggestions(CommandContext<?> context, SuggestionsBuilder builder, Class<K> enumClass){
       Set<String> options = new HashSet<>();
       for(K k : EnumSet.allOf(enumClass)){
          options.add(k.getSerializedName());

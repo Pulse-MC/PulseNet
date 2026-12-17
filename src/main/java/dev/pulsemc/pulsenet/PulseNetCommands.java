@@ -12,14 +12,16 @@ import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
 import dev.pulsemc.pulsenet.network.probe.PacketProbe;
 import dev.pulsemc.pulsenet.network.probe.ProbeSnapshot;
 import dev.pulsemc.pulsenet.utils.TextUtils;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 
@@ -31,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import static com.mojang.brigadier.arguments.StringArgumentType.*;
+import static net.minecraft.commands.arguments.StringArgument.*;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
@@ -41,31 +43,31 @@ public class PulseNetCommands {
 
    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access, Commands.CommandSelection env){
       dispatcher.register(literal("pulse")
-            .requires(Permissions.require(PulseNet.MOD_ID + ".pulse", PermissionLevel.ALL))
+            .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "pulse"), PermissionLevel.ALL))
             .executes(PulseNetCommands::getVersion)
             .then(literal("reload")
-                  .requires(Permissions.require(PulseNet.MOD_ID + ".reload", PermissionLevel.GAMEMASTERS))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "reload"), PermissionLevel.GAMEMASTERS))
                   .executes(PulseNetCommands::reloadConfig))
             .then(literal("netstats")
-                  .requires(Permissions.require(PulseNet.MOD_ID + ".netstats", PermissionLevel.GAMEMASTERS))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "netstats"), PermissionLevel.GAMEMASTERS))
                   .executes(ctx -> sendStats(ctx, "all"))
                   .then(literal("bar")
-                        .requires(Permissions.require(PulseNet.MOD_ID + ".netstats.bar", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "netstats.bar"), PermissionLevel.GAMEMASTERS))
                         .executes(PulseNetCommands::toggleBar))
                   .then(literal("reset")
-                        .requires(Permissions.require(PulseNet.MOD_ID + ".netstats.reset", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "netstats.reset"), PermissionLevel.GAMEMASTERS))
                         .executes(PulseNetCommands::resetStats))
                    .then(argument("type", word())
-                         .suggests((ctx, builder) -> {
+                         .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                             builder.suggest("network");
                             builder.suggest("cpu");
                             builder.suggest("ram");
                             builder.suggest("all");
                             return builder.buildFuture();
-                         })
+                         }))
                          .executes(ctx -> sendStats(ctx, getString(ctx, "type")))))
             .then(literal("packetNames")
-                  .requires(Permissions.require(PulseNet.MOD_ID + ".packetnames", PermissionLevel.GAMEMASTERS))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "packetnames"), PermissionLevel.GAMEMASTERS))
                   .executes(PulseNetCommands::listAllPacketNames)
                   .then(literal("classes")
                         .executes(PulseNetCommands::listPacketClasses))
@@ -74,7 +76,7 @@ public class PulseNetCommands {
                   .then(literal("reset")
                         .executes(PulseNetCommands::resetPacketNames)))
             .then(literal("probe")
-                  .requires(Permissions.require(PulseNet.MOD_ID + ".probe", PermissionLevel.GAMEMASTERS))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(PulseNet.MOD_ID, "probe"), PermissionLevel.GAMEMASTERS))
                   .executes(PulseNetCommands::sendProbeOverview)
                   .then(literal("top")
                         .executes(ctx -> sendProbeTop(ctx, true))

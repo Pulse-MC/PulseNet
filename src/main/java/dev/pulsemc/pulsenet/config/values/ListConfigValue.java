@@ -1,13 +1,14 @@
 package dev.pulsemc.pulsenet.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.pulsemc.pulsenet.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,17 +53,17 @@ public class ListConfigValue<G,T extends ConfigValue<G>> extends ConfigValue<Lis
    
    @Override
    public ArgumentType<?> getArgumentType(){
-      return StringArgumentType.greedyString();
+      return StringArgument.greedyString();
    }
    
    @Override
    public List<G> parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      String str = StringArgumentType.getString(ctx, name);
+      String str = StringArgument.getString(ctx, name);
       return getFromString(str);
    }
    
    @Override
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder){
       return builder.buildFuture();
    }
    

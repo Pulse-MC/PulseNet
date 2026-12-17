@@ -1,14 +1,14 @@
 package dev.pulsemc.pulsenet.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.pulsemc.pulsenet.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -28,20 +28,20 @@ public class FloatConfigValue extends ConfigValue<Float> {
    
    @Override
    public Float getFromString(String value){
-      return Mth.clamp(Float.parseFloat(value), limits.min, limits.max);
+      return Math.clamp(Float.parseFloat(value), limits.min, limits.max);
    }
    
    @Override
    public ArgumentType<Float> getArgumentType(){
-      return FloatArgumentType.floatArg(limits.min, limits.max);
+      return FloatArgument.floatArg(limits.min, limits.max);
    }
    
    @Override
    public Float parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      return FloatArgumentType.getFloat(ctx, name);
+      return FloatArgument.getFloat(ctx, name);
    }
    
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       return builder.buildFuture();
    }
    

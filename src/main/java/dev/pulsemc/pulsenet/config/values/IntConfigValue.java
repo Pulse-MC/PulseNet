@@ -1,14 +1,14 @@
 package dev.pulsemc.pulsenet.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.pulsemc.pulsenet.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -31,20 +31,20 @@ public class IntConfigValue extends ConfigValue<Integer> {
    
    @Override
    public Integer getFromString(String value){
-      return Mth.clamp(Integer.parseInt(value), limits.min, limits.max);
+      return Math.clamp(Integer.parseInt(value), limits.min, limits.max);
    }
    
    @Override
    public ArgumentType<Integer> getArgumentType(){
-      return IntegerArgumentType.integer(limits.min, limits.max);
+      return IntegerArgument.integer(limits.min, limits.max);
    }
    
    @Override
    public Integer parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      return IntegerArgumentType.getInteger(ctx, name);
+      return IntegerArgument.getInteger(ctx, name);
    }
    
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       if(limits.min > 0 && limits.max - limits.min < 10000){
          String start = builder.getRemaining().toLowerCase(Locale.ROOT);
          Set<String> nums = new HashSet<>();

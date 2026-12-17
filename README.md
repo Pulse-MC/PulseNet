@@ -23,9 +23,9 @@ PulseNet is a Fabric mod that replaces Minecraft's default per-packet network fl
 PulseNet is a server-side Fabric mod. Drop it into your `mods/` folder alongside Fabric API.
 
 **Requirements:**
-* [Fabric Loader](https://fabricmc.net/) 0.18.5+
+* [Fabric Loader](https://fabricmc.net/) 0.20.1+
 * [Fabric API](https://modrinth.com/mod/fabric-api)
-* Minecraft 26.1+
+* Minecraft 26.4
 * Java 25+
 
 * Latest Builds: [https://modrinth.com/mod/pulsenet](https://modrinth.com/mod/pulsenet)
@@ -99,7 +99,7 @@ The following commands can be used to adjust configurable settings in the `pulse
 ---
 
 ## Permission Nodes
-PulseNet uses the [Fabric Permissions API](https://github.com/lucko/fabric-permissions-api) for command permissions. Each node has a fallback vanilla permission level for servers without a permissions mod.
+PulseNet uses Fabric API's permission API for command permissions, so it works with permission mods like LuckPerms. The node names are the same as before Minecraft 26.4, so existing grants keep working. Each node has a fallback vanilla permission level for servers without a permissions mod.
 
 ### General
 | Node | Default | Description |
