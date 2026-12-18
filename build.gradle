@@ -21,6 +21,10 @@ repositories {
     // See https://docs.gradle.org/current/userguide/declaring_repositories.html
     // for more information about repositories.
     maven { url 'https://maven.nucleoid.xyz' }
+    maven {
+        name = "Boris Maven"
+        url = "https://maven.borisshoes.net/releases"
+    }
     mavenCentral()
 }
 
@@ -30,30 +34,31 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    include(implementation("xyz.nucleoid:server-translations-api:${project.translation_version}"))
+    // BorisLib supplies the config system and brings sgui, Polymer and the server translations API with it
+    include(implementation("net.borisshoes:BorisLib:${project.borislib_version}"))
 
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
 
 test {
     useJUnitPlatform()
-    // ConfigManager writes to the working directory, so keep tests away from the project and run/
+    // Loaded mods write their configs into the working directory, so keep tests away from the project and run/
     workingDir = layout.buildDirectory.dir("test-run").get().asFile
     doFirst { workingDir.mkdirs() }
-    // Lets -Djunit.jupiter.conditions.deactivate=org.junit.*DisabledCondition run the known issue tests
-    systemProperties System.properties.findAll { it.key.toString().startsWith("junit.") }
 }
 
 processResources {
     inputs.property "version", project.version
     inputs.property "minecraft_version", project.minecraft_version
     inputs.property "loader_version", project.loader_version
+    inputs.property "borislib_version", project.borislib_version
     filteringCharset "UTF-8"
 
     filesMatching("fabric.mod.json") {
         expand "version": project.version,
                 "minecraft_version": project.minecraft_version,
-                "loader_version": project.loader_version
+                "loader_version": project.loader_version,
+                "borislib_version": project.borislib_version
     }
 }
 

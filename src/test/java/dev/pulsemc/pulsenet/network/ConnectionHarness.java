@@ -1,15 +1,14 @@
 package dev.pulsemc.pulsenet.network;
 
-import dev.pulsemc.pulsenet.PulseNet;
-import dev.pulsemc.pulsenet.config.ConfigManager;
-import dev.pulsemc.pulsenet.config.ConfigValue;
-import dev.pulsemc.pulsenet.config.IConfigSetting;
+import dev.pulsemc.pulsenet.PulseConfig;
 import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
 import io.netty.channel.DefaultEventLoopGroup;
 import io.netty.channel.local.LocalChannel;
+import net.borisshoes.borislib.config.ConfigValue;
+import net.borisshoes.borislib.config.IConfigSetting;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.Connection;
@@ -31,7 +30,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Runs the real send path (listener, PacketBuffer, Connection and all the mixins) over a channel
+ * Runs the real send path (listener, Connection and every mod's mixins) over a channel
  * with its own event loop thread, so server thread and event loop ordering behaves as it does in
  * a real server. The calling thread plays the server thread.
  * <p>
@@ -40,7 +39,6 @@ import java.util.concurrent.ExecutionException;
  */
 final class ConnectionHarness implements AutoCloseable {
 
-   private static final String CONFIG_FILE = "pulse.properties";
    private static final Unsafe UNSAFE = loadUnsafe();
 
    private final DefaultEventLoopGroup group = new DefaultEventLoopGroup(1);
@@ -49,7 +47,6 @@ final class ConnectionHarness implements AutoCloseable {
 
    final Connection connection = new Connection(PacketFlow.SERVERBOUND);
    final ServerGamePacketListenerImpl listener;
-   final PacketBuffer buffer;
 
    ConnectionHarness() throws Exception{
       bootstrap();
@@ -67,14 +64,6 @@ final class ConnectionHarness implements AutoCloseable {
       setField(ServerCommonPacketListenerImpl.class, listener, "server", server);
       setField(ServerCommonPacketListenerImpl.class, listener, "connection", connection);
       setField(Connection.class, connection, "packetListener", listener);
-
-      buffer = new PacketBuffer(listener, connection, server);
-      for(Field field : ServerCommonPacketListenerImpl.class.getDeclaredFields()){
-         if(field.getType() == PacketBuffer.class){
-            field.setAccessible(true);
-            field.set(listener, buffer);
-         }
-      }
    }
 
    /** Waits for everything already handed to the event loop to finish. */
@@ -105,35 +94,31 @@ final class ConnectionHarness implements AutoCloseable {
 
    @Override
    public void close(){
-      buffer.cleanup();
       group.shutdownGracefully();
    }
 
    // ─── Config ─────────────────────────────────────────────────────────
 
-   @SuppressWarnings("unchecked")
+   @SuppressWarnings({"unchecked", "rawtypes"})
    static void setConfig(IConfigSetting<?> setting, Object value){
-      for(ConfigValue configValue : PulseNet.CONFIG.values){
+      for(ConfigValue configValue : PulseConfig.get().values){
          if(configValue.getName().equals(setting.getName())){
             configValue.setValue(value);
          }
       }
-      PacketBuffer.reload();
    }
 
    /** Puts every setting back to its default, ignoring any file left by an earlier run. */
    static void resetConfig() throws IOException{
       bootstrap();
-      Files.deleteIfExists(FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE));
-      PulseNet.CONFIG.read();
-      PacketBuffer.reload();
+      Files.deleteIfExists(FabricLoader.getInstance().getConfigDir().resolve(PulseConfig.FILE_NAME));
+      PulseConfig.get().read();
    }
-   
+
    private static synchronized void bootstrap(){
-      if(PulseNet.CONFIG != null) return;
       SharedConstants.tryDetectVersion();
       Bootstrap.bootStrap();
-      PulseNet.CONFIG = new ConfigManager(PulseNet.MOD_ID, "pulsenet", CONFIG_FILE, PulseNet.CONFIG_SETTINGS);
+      PulseConfig.get();
    }
 
    // ─── Reflection helpers ─────────────────────────────────────────────

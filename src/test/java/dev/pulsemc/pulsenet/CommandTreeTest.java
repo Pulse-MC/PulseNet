@@ -3,7 +3,6 @@ package dev.pulsemc.pulsenet;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.CommandNode;
-import dev.pulsemc.pulsenet.config.ConfigManager;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,10 +22,8 @@ class CommandTreeTest {
    static void bootstrap(){
       SharedConstants.tryDetectVersion();
       Bootstrap.bootStrap();
-      // onInitialize doesn't run under JUnit, and the config command is built from the config values
-      if(PulseNet.CONFIG == null){
-         PulseNet.CONFIG = new ConfigManager(PulseNet.MOD_ID, "pulsenet", "pulse.properties", PulseNet.CONFIG_SETTINGS);
-      }
+      // The config command is built from the config values, so the file has to be read first
+      PulseConfig.get();
    }
 
    private static CommandDispatcher<CommandSourceStack> registered(){
@@ -39,7 +36,7 @@ class CommandTreeTest {
    void registersEverySubcommandAndTheConfigCommand(){
       CommandNode<CommandSourceStack> pulse = registered().getRoot().getChild("pulse");
       assertNotNull(pulse);
-      for(String sub : new String[]{"reload", "netstats", "packetNames", "probe", "config"}){
+      for(String sub : new String[]{"reload", "features", "probe", "config"}){
          assertNotNull(pulse.getChild(sub), "/pulse " + sub + " is missing");
       }
       assertFalse(pulse.getChild("config").getChildren().isEmpty(), "/pulse config has no settings");

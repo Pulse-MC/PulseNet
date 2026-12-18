@@ -5,7 +5,7 @@
 # PulseNet
 ### The Heartbeat of High-Performance Networking - Fabric Edition by BorisShoes
 
-**PulseNet** is a Fabric mod that brings high-performance packet batching to your Minecraft server. By replacing standard per-packet network flushes with intelligent batching, PulseNet reduces system call overhead and CPU usage while maintaining low-latency delivery of critical packets.
+**PulseNet** is a Fabric mod for measuring and trimming what a Minecraft server sends to its players. It is being rebuilt: this version measures, and changes nothing about how packets are sent.
 
 [![Website](https://img.shields.io/badge/Website-pulsemc.dev-333333?style=for-the-badge&logo=google-chrome&logoColor=007bff)](https://pulsemc.dev)
 [![Discord](https://img.shields.io/discord/1458504248215212145.svg?label=&logo=discord&logoColor=ffffff&color=403e3e&labelColor=5865F2&style=for-the-badge)](https://dsc.gg/Pulse-MC)
@@ -14,19 +14,23 @@
 
 ## Project Overview
 
-PulseNet is a Fabric mod that replaces Minecraft's default per-packet network flushing with a smart batching system. Outgoing packets are grouped and flushed together, drastically reducing kernel syscall overhead and event loop task scheduling while keeping combat, chat, and other latency-sensitive packets instant. Designed to work seamlessly alongside other Fabric mods via Mixin compatibility.
+PulseNet started as a Fabric port of the Pulse Paper fork, built around batching outgoing packets. Since Minecraft 1.20.2 the vanilla server batches packets per tick by itself, so that batching no longer gained anything and has been removed. What remains is the part that tells you what your server is actually sending, and a base for optimisations that are each measured before they ship.
+
+On this version PulseNet sends every packet exactly as vanilla would.
 
 ---
 
 ## Installation
 
-PulseNet is a server-side Fabric mod. Drop it into your `mods/` folder alongside Fabric API.
+Drop PulseNet into your server's `mods/` folder alongside Fabric API. Clients do not need it.
 
 **Requirements:**
 * [Fabric Loader](https://fabricmc.net/) 0.20.1+
 * [Fabric API](https://modrinth.com/mod/fabric-api)
 * Minecraft 26.4
 * Java 25+
+
+PulseNet bundles BorisLib, which in turn bundles Polymer, sgui and the Server Translations API.
 
 * Latest Builds: [https://modrinth.com/mod/pulsenet](https://modrinth.com/mod/pulsenet)
 
@@ -36,90 +40,54 @@ PulseNet is a server-side Fabric mod. Drop it into your `mods/` folder alongside
 
 | Feature | Description |
 | :--- | :--- |
-| **Smart Packet Batching** | Groups outgoing packets within a tick and flushes them in a single kernel syscall instead of one per packet. Supports three modes: `smart_execution`, `strict_tick`, and `interval`. |
-| **Write Queue** | Replaces per-packet event loop task submissions with a single batched write task, eliminating lambda allocations and cross-thread scheduling overhead. |
-| **Packet Coalescing** | Bundles similar low-priority packets (particles, sounds) into `BundlePacket`s, reducing the client's received packet count. |
-| **Explosion Optimization** | Detects mass block changes from explosions and replaces individual block update packets with a full chunk resend when a configurable threshold is exceeded. |
-| **Packet Classification** | Automatically classifies packets as Critical, Instant, Chat, Ignored, or Coalesce — ensuring latency-sensitive packets (keepalive, disconnect, combat) always bypass the buffer. Fabric infrastructure packets (`minecraft:register`, `minecraft:unregister`) are handled at the Connection level to prevent mod handshake failures. |
-| **Real-Time Metrics** | Built-in metrics system tracking logical/physical PPS, bandwidth, CPU usage, memory savings, and write queue efficiency. Viewable via commands or an in-game boss bar. |
-| **Mixin Compatibility** | Uses a `@WrapOperation` approach that runs *after* all other mixins (Polymer, server-side translations, etc.), ensuring full compatibility with the Fabric mod ecosystem. |
-| **Hot-Reloadable Config** | All settings are configurable via `pulse.properties` and in-game commands (`/pulse config`, `/pulse reload`) with no restart required. |
+| **Probe** | Measures each player's connection where things really happen: packets and bytes per packet type at the encoder, frames, bytes and flushes on the wire, tasks handed to the network threads, how long packets wait to be flushed, and how fast chunks load against the rate the client asks for. Results can be read in game or written to CSV. |
+| **Feature switches** | Every optimisation PulseNet gains will have its own setting (`auto`, `on` or `off`) and a list of mods that already do the same job. On `auto` it turns itself off while one of those mods is installed. None is included yet. |
+| **Hot-Reloadable Config** | Settings live in `config/pulse.properties` and can be changed in game (`/pulse config`, `/pulse reload`) with no restart. |
 
 ---
 
 ## Commands
 
-| Command                                    | Description                                             |
-|:-------------------------------------------|:--------------------------------------------------------|
-| `/pulse`                                   | Displays the current PulseNet version.                  |
-| `/pulse reload`                            | Reloads the configuration from disk.                    |
-| `/pulse config`                            | View and modify all configuration settings in-game.     |
-| `/pulse netstats [network\|cpu\|ram\|all]` | Displays real-time network, CPU, and memory statistics. |
-| `/pulse netstats bar`                      | Toggles the metrics boss bar overlay.                   |
-| `/pulse netstats reset`                    | Resets all metrics counters to zero.                    |
-| `/pulse packetNames`                       | Lists all observed packet class names and channel IDs.  |
-| `/pulse packetNames classes`               | Lists only observed packet class names.                 |
-| `/pulse packetNames channels`              | Lists only observed custom payload channel IDs.         |
-| `/pulse packetNames reset`                 | Clears the observed packet name lists.                  |
-| `/pulse probe`                             | Shows measured traffic for the whole server.            |
-| `/pulse probe top [bytes\|count]`           | Shows the busiest packet types.                         |
-| `/pulse probe player <player>`             | Shows measured traffic for one player.                  |
-| `/pulse probe reset`                       | Starts a new measurement window.                        |
-| `/pulse probe dump [label]`                | Writes the window to a CSV in `pulsenet-probe/`.        |
+| Command                           | Description                                              |
+|:----------------------------------|:---------------------------------------------------------|
+| `/pulse`                          | Displays the current PulseNet version.                   |
+| `/pulse reload`                   | Reloads the configuration from disk.                     |
+| `/pulse config`                   | View and modify all configuration settings in-game.      |
+| `/pulse features`                 | Lists each feature and whether it is running, and why not. |
+| `/pulse probe`                    | Shows measured traffic for the whole server.             |
+| `/pulse probe top [bytes\|count]` | Shows the busiest packet types.                          |
+| `/pulse probe player <player>`    | Shows measured traffic for one player.                   |
+| `/pulse probe reset`              | Starts a new measurement window.                         |
+| `/pulse probe dump [label]`       | Writes the window to a CSV in `pulsenet-probe/`.         |
 
 ### Config Commands
-The following commands can be used to adjust configurable settings in the `pulse.properties` file without a server reboot (Use `/pulse reload` after running these commands to hotswap changes). These commands can be suffixed with a value to set the setting, or used without a value to view the current setting.
-* `/pulse config batchingEnabled` Master toggle for the smart packet batching system. When true, outgoing packets are buffered and flushed in batches instead of individually. (default: true)
-* `/pulse config batchingMode` Batching mode: smart_execution (flush on tick + limits), strict_tick (flush only on tick end), interval (flush on a timer). (default: smart_execution)
-* `/pulse config batchingMaxBatchSize` Maximum number of packets to buffer before forcing a flush. (default: 1024)
-* `/pulse config batchingMaxBatchBytes` Maximum bytes to buffer before forcing a flush. (default: 32000)
-* `/pulse config batchingFlushInterval` Interval in milliseconds for the INTERVAL batching mode. (default: 25)
-* `/pulse config batchingSafetyMarginBytes` Safety margin in bytes subtracted from the max batch bytes limit to prevent overflow. (default: 64)
-* `/pulse config batchingInstantPackets` List of packet class names that should flush the buffer immediately when sent. (default: ClientboundHurtAnimationPacket, ClientboundDamageEventPacket, ClientboundBlockEntityDataPacket)
-* `/pulse config batchingIgnoredPackets` List of packet class names that should always bypass the buffer entirely. (default: [])
-* `/pulse config batchingInstantChannels` List of plugin channel IDs (e.g. `axiom:hello`) whose custom payload packets should flush the buffer immediately when sent. Use `/pulse packetNames channels` to discover channel IDs. (default: [])
-* `/pulse config batchingIgnoredChannels` List of plugin channel IDs whose custom payload packets should always bypass the buffer entirely. Use `/pulse packetNames channels` to discover channel IDs. Note: `minecraft:register` and `minecraft:unregister` are handled at the Connection level and always bypass the buffer regardless of this list. (default: [])
-* `/pulse config batchingChatPacketsBypass` When true, chat-related packets bypass the buffer for instant delivery. (default: true)
-* `/pulse config batchingOffThreadBypass` When true, packets sent from off the server thread bypass the buffer. (default: true)
-* `/pulse config batchingWriteQueue` When true, buffered packets are queued and written in a single event loop task instead of calling Connection.send() per packet, eliminating per-packet lambda allocations and cross-thread task scheduling. (default: true)
-* `/pulse config batchingFlushOnResume` When true, queued packets are flushed when vanilla resumes flushing at the end of each tick, so chunk batches finish in the tick they started. Turn off only to compare against the old behaviour. (default: true)
-* `/pulse config batchingPacketCoalescing` When true, packets in the coalesce list are bundled together into BundlePackets on flush, reducing the client's received packet count. (default: true)
-* `/pulse config batchingCoalescePackets` List of packet class names to coalesce into BundlePackets (e.g. particles, sounds). Supports inner classes with dot syntax (Foo.Bar). (default: ClientboundLevelParticlesPacket, ClientboundSoundPacket, ClientboundSoundEntityPacket)
-* `/pulse config batchingCoalesceBundleLimit` Maximum number of sub-packets per BundlePacket. Vanilla client enforces a hard limit of 4096. (default: 4000)
-* `/pulse config optExplosionsEnabled` When true, block updates from explosions are grouped by chunk and replaced with full chunk resends if they exceed the threshold. (default: true)
-* `/pulse config optExplosionsBlockChangeThreshold` Number of block changes in a single chunk required to trigger a full chunk resend instead of individual updates. (default: 512)
-* `/pulse config optExplosionsLogOptimizations` When true, logs a message each time the explosion optimization replaces block updates with a chunk resend. (default: false)
-* `/pulse config metricsEnabled` When true, the metrics collection system is active and computes network statistics. (default: true)
-* `/pulse config metricsUpdateInterval` How often (in seconds) the metrics system recomputes derived statistics. (default: 1)
-* `/pulse config metricsModuleNetwork` Enables the network metrics module (PPS, bandwidth). (default: true)
-* `/pulse config metricsModuleCpu` Enables the CPU metrics module (process CPU usage estimation). (default: true)
-* `/pulse config metricsModuleMemory` Enables the memory metrics module (saved allocation estimation). (default: true)
-* `/pulse config metricsModuleWriteQueue` Enables the write queue metrics module (event loop task savings tracking). (default: true)
+These adjust settings in `pulse.properties` without a restart. Add a value to set the setting, or leave it off to view the current one. `/pulse config reset <setting>` and `/pulse config resetAll` restore defaults.
+* `/pulse config probeEnabled` When true, each player's connection is measured from the moment it connects. Changing this affects connections made afterwards. (default: true)
+
+Settings from older versions are left in the file under "Unrecognized settings" and are not used.
 
 ---
 
 ## Permission Nodes
-PulseNet uses Fabric API's permission API for command permissions, so it works with permission mods like LuckPerms. The node names are the same as before Minecraft 26.4, so existing grants keep working. Each node has a fallback vanilla permission level for servers without a permissions mod.
+PulseNet uses Fabric API's permission API for command permissions, so it works with permission mods like LuckPerms. Each node has a fallback vanilla permission level for servers without a permissions mod.
 
 ### General
 | Node | Default | Description |
 |:-----|:--------|:------------|
 | `pulsenet.pulse` | `ALL` | Access the `/pulse` base command (shows version) |
 | `pulsenet.reload` | `GAMEMASTERS` | Reload the PulseNet config file |
-| `pulsenet.netstats` | `GAMEMASTERS` | View network, CPU, and memory statistics |
-| `pulsenet.netstats.bar` | `GAMEMASTERS` | Toggle the metrics boss bar overlay |
-| `pulsenet.netstats.reset` | `GAMEMASTERS` | Reset all metrics counters to zero |
-| `pulsenet.packetnames` | `GAMEMASTERS` | List observed packet class names and channel IDs |
+| `pulsenet.features` | `GAMEMASTERS` | List features and their state |
 | `pulsenet.probe` | `GAMEMASTERS` | View, reset and export measured traffic |
 
 ### Config
-Config commands are generated dynamically per config value. The `<name>` below corresponds to the camelCase config key (e.g. `batchingEnabled`, `metricsUpdateInterval`).
+Config commands are generated per config value. The `<name>` below is the setting's name in lower case (e.g. `probeenabled`).
 
 | Node | Default | Description |
 |:-----|:--------|:------------|
 | `pulsenet.config` | `GAMEMASTERS` | List all config values |
 | `pulsenet.config.<name>.get` | `GAMEMASTERS` | Read a specific config value |
-| `pulsenet.config.<name>.set` | `GAMEMASTERS` | Change a specific config value |
+| `pulsenet.config.<name>.set` | `GAMEMASTERS` | Change or reset a specific config value |
+| `pulsenet.config.reset_all` | `GAMEMASTERS` | Reset every config value |
 
 ---
 

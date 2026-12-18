@@ -12,7 +12,7 @@
   "accessWidener": "pulsenet.accesswidener",
   "entrypoints": {
     "client": [
-      "dev.pulsemc.pulsenet.PulseNet"
+      "dev.pulsemc.pulsenet.client.PulseNetClient"
     ],
     "main": [
       "dev.pulsemc.pulsenet.PulseNet"
@@ -24,7 +24,8 @@
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "minecraft": "~${minecraft_version}"
+    "minecraft": "~${minecraft_version}",
+    "borislib": ">=${borislib_version}"
   },
   "custom": {
     "mc-publish": {

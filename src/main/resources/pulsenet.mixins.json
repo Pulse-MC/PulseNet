@@ -7,7 +7,6 @@
     "ConnectionMixin",
     "PacketEncoderMixin",
     "PlayerChunkSenderAccessor",
-    "SectionBlocksUpdatePacketAccessor",
     "ServerCommonPacketListenerImplMixin",
     "ServerGamePacketListenerImplMixin"
   ],
