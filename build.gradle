@@ -14,6 +14,111 @@ loom {
     accessWidenerPath = file("src/main/resources/pulsenet.accesswidener")
 }
 
+// The test servers this build starts accept Minecraft's EULA (https://aka.ms/MinecraftEULA) by themselves, so that the
+// tests can run unattended. One switch for both of them: the game test's server and runBenchServer's.
+def testServersAcceptEula = true
+
+fabricApi {
+    // gradlew runClientGameTest: a real client joins a real dedicated server (src/gametest). It opens a game window.
+    configureTests {
+        createSourceSet = true
+        modId = "pulsenet-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = testServersAcceptEula
+    }
+}
+
+// gradlew runClientGameTest -Pbench: plays every bench scenario three times instead of the quick end-to-end check,
+// and writes the CSVs and a summary to build/bench. It takes several minutes.
+if (project.hasProperty("bench")) {
+    loom.runs.clientGameTest {
+        property "pulsenet.bench", "true"
+        property "pulsenet.bench.out", file("build/bench").absolutePath
+        // -Pbench=particles,holders plays only those scenarios, and -PbenchRuns=1 plays each once
+        if (project.property("bench").toString().trim()) property "pulsenet.bench.scenarios", project.property("bench").toString().trim()
+        if (project.hasProperty("benchRuns")) property "pulsenet.bench.runs", project.property("benchRuns").toString()
+        // -PbenchProfile also samples the server's threads during each run and adds where the time went to the summary
+        if (project.hasProperty("benchProfile")) property "pulsenet.bench.profile", "true"
+        // -PbenchBots=50 joins that many fake players and plays every scenario with them gathered around the client.
+        // -PbenchSwing makes each of them swing its arm every tick
+        if (project.hasProperty("benchBots")) property "pulsenet.bench.bots", project.property("benchBots").toString()
+        if (project.hasProperty("benchSwing")) property "pulsenet.bench.swing", "true"
+        // -PbenchSlowBots=2 puts that many of the bots on a slow link while a scenario runs, -PbenchParticles=decreased sets
+        // the real client's particle setting, and -PbenchAmount=400 overrides how long each scenario runs
+        if (project.hasProperty("benchSlowBots")) property "pulsenet.bench.slowbots", project.property("benchSlowBots").toString()
+        if (project.hasProperty("benchParticles")) property "pulsenet.bench.particles", project.property("benchParticles").toString()
+        if (project.hasProperty("benchAmount")) property "pulsenet.bench.amount", project.property("benchAmount").toString()
+        // -PbenchSingleplayer plays in a singleplayer world instead of on a dedicated server, and -PbenchUncapped lifts the
+        // client's frame rate limits
+        if (project.hasProperty("benchSingleplayer")) property "pulsenet.bench.singleplayer", "true"
+        if (project.hasProperty("benchUncapped")) property "pulsenet.bench.uncapped", "true"
+        // -PbenchNettyThreads=4 gives Netty that many network threads, as a machine with two cores would have. Server and
+        // client share them here. By default Netty makes twice as many as there are processors
+        if (project.hasProperty("benchNettyThreads")) property "io.netty.eventLoopThreads", project.property("benchNettyThreads").toString()
+        // -PbenchSources also records which mod each packet came from, and checks it for the scenarios whose sender
+        // is known. -PbenchSources=1000 reads that many call stacks a second instead of 100
+        if (project.hasProperty("benchSources")) property "pulsenet.bench.sources", project.property("benchSources").toString()
+        // -PbenchPreset=minimalImpact (or allDisabled) loads that preset before the first run. Without it the features
+        // are as a new install has them, which is maxPerformance
+        if (project.hasProperty("benchPreset")) property "pulsenet.bench.preset", project.property("benchPreset").toString()
+        // -PbenchAlternate=holdAfterTickFlushes plays odd runs with that feature off and even runs with it on
+        if (project.hasProperty("benchAlternate")) property "pulsenet.bench.alternate", project.property("benchAlternate").toString()
+        // -PbenchOff=lazyPacketSubmission keeps that feature off for every run
+        if (project.hasProperty("benchOff")) property "pulsenet.bench.off", project.property("benchOff").toString()
+    }
+}
+
+// gradlew runBenchServer -PbenchServer=chunks:6:21:2: a dedicated server by itself that waits for 21 players, plays the
+// chunks scenario (amount 6) twice around the first of them with the rest gathered round, and stops. It is for
+// measuring a server that has fewer processors than this machine: tools/two-core-bench starts it, pins it to two
+// cores and joins the bots from a process of their own. Its world is kept in build/run/benchServer between runs.
+// -PbenchProcessors=2 has Java count that many processors, which is what Netty sizes its network threads by.
+// -PbenchNettyThreads=16 gives Netty that many network threads whatever the count.
+// -PbenchServerSet=networkThreads=16,thinMobVelocity=off sets PulseNet settings for the run without saving them.
+loom.runs {
+    benchServer {
+        server()
+        source sourceSets.gametest
+        runDir "build/run/benchServer"
+        ideConfigGenerated false
+        programArgs "nogui"
+        property "pulsenet.bench.server", (project.findProperty("benchServer") ?: "chunks:6:21:2").toString()
+        if (project.hasProperty("benchServerSet")) property "pulsenet.bench.server.set", project.property("benchServerSet").toString()
+        if (project.hasProperty("benchNettyThreads")) property "io.netty.eventLoopThreads", project.property("benchNettyThreads").toString()
+        if (project.hasProperty("benchProcessors")) vmArg "-XX:ActiveProcessorCount=" + project.property("benchProcessors")
+    }
+}
+tasks.matching { it.name == "runBenchServer" }.configureEach {
+    doFirst {
+        def folder = file("build/run/benchServer")
+        folder.mkdirs()
+        // Bots have no accounts, and the seed is the game test's, so the terrain at the bench sites is the same
+        new File(folder, "server.properties").text = ["online-mode=false", "white-list=false", "max-players=100", "view-distance=10",
+                "simulation-distance=10", "level-seed=pulsenet", "spawn-protection=0", "sync-chunk-writes=false"].join("\n") + "\n"
+        if (testServersAcceptEula) new File(folder, "eula.txt").text = "eula=true\n"
+    }
+}
+
+// gradlew writeBotArgs: writes build/bots.args, so that "java @bots.args 127.0.0.1 25565 21 300", run in build, joins 21 bots
+// to a server from a process of their own, with no Gradle in between
+tasks.register("writeBotArgs") {
+    dependsOn "gametestClasses"
+    doLast {
+        def classpath = sourceSets.gametest.runtimeClasspath.files.collect { it.absolutePath.replace("\\", "/") }.join(File.pathSeparator)
+        file("build/bots.args").text = "-cp \"" + classpath + "\"\ndev.pulsemc.pulsenet.gametest.bots.BotMain\n"
+    }
+}
+
+// gradlew runClientGameTest -Pjfr: records the same play with the probe and with vanilla's flight recorder and
+// compares the two. The comparison is written to build/jfr-check.
+if (project.hasProperty("jfr")) {
+    loom.runs.clientGameTest {
+        property "pulsenet.jfr", "true"
+        property "pulsenet.jfr.out", file("build/jfr-check").absolutePath
+    }
+}
+
 repositories {
     // Add repositories to retrieve artifacts from in here.
     // You should only use this when depending on other mods because
@@ -25,8 +130,28 @@ repositories {
         name = "Boris Maven"
         url = "https://maven.borisshoes.net/releases"
     }
+    // Only for the reference mods below
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
     mavenCentral()
 }
+
+// gradlew runClientGameTest -Pbench -Pwith=krypton (or vmp or lithium, or several with commas) adds that mod to the game test only,
+// to see what a server that already runs it looks like. Neither is ever part of the mod or its unit tests.
+def referenceMods = [
+        krypton: "maven.modrinth:krypton:0.3.3",
+        vmp    : "maven.modrinth:vmp-fabric:0.2.0+beta.7.239+26.4",
+        lithium: "maven.modrinth:lithium:mc26.4-0.27.1-fabric"
+]
 
 dependencies {
     // To change the versions see the gradle.properties file
@@ -36,6 +161,16 @@ dependencies {
 
     // BorisLib supplies the config system and brings sgui, Polymer and the server translations API with it
     include(implementation("net.borisshoes:BorisLib:${project.borislib_version}"))
+    // Already bundled by BorisLib. Named here only so the bench scenarios can compile against it
+    implementation "eu.pb4:polymer-virtual-entity:${project.polymer_version}"
+
+    if (project.hasProperty("with")) {
+        project.property("with").toString().split(",").each { name ->
+            def notation = referenceMods[name.trim()]
+            if (notation == null) throw new GradleException("-Pwith knows ${referenceMods.keySet()}, not '${name}'")
+            gametestRuntimeOnly notation
+        }
+    }
 
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
@@ -45,6 +180,8 @@ test {
     // Loaded mods write their configs into the working directory, so keep tests away from the project and run/
     workingDir = layout.buildDirectory.dir("test-run").get().asFile
     doFirst { workingDir.mkdirs() }
+    // Makes Mixin fail a test when one of our optional hooks no longer matches vanilla, instead of skipping it quietly
+    systemProperty "mixin.debug.countInjections", "true"
 }
 
 processResources {

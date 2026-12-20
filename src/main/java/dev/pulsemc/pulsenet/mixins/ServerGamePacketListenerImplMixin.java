@@ -1,7 +1,7 @@
 package dev.pulsemc.pulsenet.mixins;
 
-import dev.pulsemc.pulsenet.network.ConnectionAccess;
-import dev.pulsemc.pulsenet.network.ListenerAccess;
+import dev.pulsemc.pulsenet.accessors.ConnectionAccessor;
+import dev.pulsemc.pulsenet.accessors.ListenerAccessor;
 import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -12,10 +12,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public class ServerGamePacketListenerImplMixin {
-
-   @Inject(method = "handleChunkBatchReceived", at = @At("TAIL"), require = 0)
+   
+   // The connection flushes straight after ticking its listener, in the middle of the server tick
+   @Inject(method = "tick", at = @At("RETURN"), require = 0, expect = 1)
+   private void pulsenet$sendRunBeforeTheTickFlush(CallbackInfo ci){
+      ((ListenerAccessor) this).pulsenet$sendParticleRun();
+   }
+   
+   @Inject(method = "handleChunkBatchReceived", at = @At("TAIL"), require = 0, expect = 1)
    private void pulsenet$recordChunkAck(ServerboundChunkBatchReceivedPacket packet, CallbackInfo ci){
-      ConnectionProbe probe = ((ConnectionAccess) ((ListenerAccess) this).pulsenet$getConnection()).pulsenet$getProbe();
+      ConnectionProbe probe = ((ConnectionAccessor) ((ListenerAccessor) this).pulsenet$getConnection()).pulsenet$getProbe();
       if(probe != null){
          probe.recordChunkAck(packet.desiredChunksPerTick());
       }

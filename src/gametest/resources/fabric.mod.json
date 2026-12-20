@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "pulsenet-gametest",
+  "version": "1.0.0",
+  "name": "PulseNet Client Game Tests",
+  "description": "Runs a real client against a real dedicated server to check PulseNet end to end",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.pulsemc.pulsenet.gametest.BenchServerDriver"
+    ],
+    "client": [
+      "dev.pulsemc.pulsenet.gametest.AcceptServerPack",
+      "dev.pulsemc.pulsenet.gametest.MuteClient"
+    ],
+    "fabric-client-gametest": [
+      "dev.pulsemc.pulsenet.gametest.ProbeEndToEndTest",
+      "dev.pulsemc.pulsenet.gametest.BenchScenariosTest",
+      "dev.pulsemc.pulsenet.gametest.JfrCrossCheckTest"
+    ]
+  },
+  "depends": {
+    "pulsenet": "*",
+    "fabric-api": "*"
+  }
+}

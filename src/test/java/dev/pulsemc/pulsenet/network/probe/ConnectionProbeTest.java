@@ -101,6 +101,25 @@ class ConnectionProbeTest {
    }
 
    @Test
+   void flushDelayIsMeasuredFromTheFirstRequestToTheFlush() throws Exception{
+      probe.recordFlushRequested();
+      Thread.sleep(30);
+      probe.recordFlushRequested();
+      channel.flush();
+
+      ProbeSnapshot snapshot = PacketProbe.snapshot(probe);
+      assertEquals(1, snapshot.flushDelaySamples());
+      assertTrue(snapshot.maxFlushDelayMillis() >= 25, "delayed " + snapshot.maxFlushDelayMillis() + " ms");
+      assertEquals(1, snapshot.flushDelaysOfAtLeast(25));
+      assertEquals(1, snapshot.flushDelaysOfAtLeast(5));
+      assertEquals(0, snapshot.flushDelaysOfAtLeast(100));
+
+      // A flush nobody asked for from another thread is not a delay
+      channel.flush();
+      assertEquals(1, PacketProbe.snapshot(probe).flushDelaySamples());
+   }
+
+   @Test
    void encoderMixinCountsPacketsAndTheirEncodedSize(){
       channel.pipeline().addLast(new PacketEncoder<>(StatusProtocols.CLIENTBOUND));
       channel.writeOutbound(new ClientboundPongResponsePacket(5));

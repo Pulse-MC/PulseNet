@@ -1,8 +1,10 @@
 package dev.pulsemc.pulsenet;
 
+import dev.pulsemc.pulsenet.callbacks.CommandRegisterCallback;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.CommandNode;
+import dev.pulsemc.pulsenet.bench.BenchRunner;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,12 +25,12 @@ class CommandTreeTest {
       SharedConstants.tryDetectVersion();
       Bootstrap.bootStrap();
       // The config command is built from the config values, so the file has to be read first
-      PulseConfig.get();
+      java.util.Objects.requireNonNull(PulseNet.CONFIG);
    }
 
    private static CommandDispatcher<CommandSourceStack> registered(){
       CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
-      PulseNetCommands.register(dispatcher, null, Commands.CommandSelection.DEDICATED);
+      CommandRegisterCallback.registerCommands(dispatcher, null, Commands.CommandSelection.DEDICATED);
       return dispatcher;
    }
 
@@ -36,10 +38,17 @@ class CommandTreeTest {
    void registersEverySubcommandAndTheConfigCommand(){
       CommandNode<CommandSourceStack> pulse = registered().getRoot().getChild("pulse");
       assertNotNull(pulse);
-      for(String sub : new String[]{"reload", "features", "probe", "config"}){
+      for(String sub : new String[]{"reload", "features", "preset", "bench", "probe", "config"}){
          assertNotNull(pulse.getChild(sub), "/pulse " + sub + " is missing");
       }
+      for(String preset : new String[]{"allDisabled", "minimalImpact", "maxPerformance"}){
+         assertNotNull(pulse.getChild("preset").getChild(preset), "/pulse preset " + preset + " is missing");
+      }
       assertFalse(pulse.getChild("config").getChildren().isEmpty(), "/pulse config has no settings");
+      for(String scenario : BenchRunner.scenarios().keySet()){
+         assertNotNull(pulse.getChild("bench").getChild(scenario), "/pulse bench " + scenario + " is missing");
+         assertNotNull(pulse.getChild("bench").getChild(scenario).getChild("crowd"), "/pulse bench " + scenario + " crowd is missing");
+      }
    }
 
    @Test

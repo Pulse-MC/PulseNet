@@ -5,12 +5,22 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ConnectionMixin",
+    "EntityMixin",
+    "EventLoopGroupHolderMixin",
+    "MinecraftServerMixin",
+    "PacketDecoderMixin",
     "PacketEncoderMixin",
+    "PacketProcessorHoldMixin",
     "PlayerChunkSenderAccessor",
     "ServerCommonPacketListenerImplMixin",
+    "ServerEntityMixin",
     "ServerGamePacketListenerImplMixin"
   ],
   "client": [
+    "client.ChunkBatchSizeCalculatorMixin",
+    "client.MinecraftMixin",
+    "client.PacketProcessorMixin",
+    "client.ParticleEngineAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -19,4 +29,3 @@
     "requireAnnotations": true
   }
 }
-

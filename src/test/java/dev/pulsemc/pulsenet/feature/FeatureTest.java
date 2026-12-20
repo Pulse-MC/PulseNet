@@ -39,6 +39,37 @@ class FeatureTest {
 
    @Test
    @SuppressWarnings("unchecked")
+   void aFeatureOnAutoStaysOffWhileTheOneItNeedsIsOff(){
+      Feature needed = new Feature("neededFeature", Mode.AUTO, RIVALS, modId -> false);
+      Feature feature = new Feature("needyFeature", Mode.AUTO, List.of(), modId -> false, needed);
+      ConfigValue<Mode> neededValue = (ConfigValue<Mode>) needed.setting().makeConfigValue();
+      ConfigValue<Mode> value = (ConfigValue<Mode>) feature.setting().makeConfigValue();
+      assertTrue(feature.isActive());
+
+      neededValue.setValue(Mode.OFF);
+      assertFalse(feature.isActive(), "it follows the other feature's setting without being touched itself");
+      assertEquals(new State(false, null, "neededFeature"), feature.state());
+
+      value.setValue(Mode.ON);
+      assertTrue(feature.isActive(), "on means on");
+
+      value.setValue(Mode.AUTO);
+      neededValue.setValue(Mode.AUTO);
+      assertTrue(feature.isActive());
+   }
+
+   @Test
+   void aNeedIsMetByTheModTheNeededFeatureSteppedAsideFor(){
+      Feature needed = new Feature("neededFeature", Mode.AUTO, RIVALS, "first_rival"::equals);
+      Feature feature = new Feature("needyFeature", Mode.AUTO, List.of(), modId -> false, needed);
+
+      assertFalse(needed.isActive());
+      assertTrue(needed.isInEffect(), "the rival mod is doing the job");
+      assertTrue(feature.isActive());
+   }
+
+   @Test
+   @SuppressWarnings("unchecked")
    void changingTheSettingChangesTheFeatureAtOnce(){
       Set<String> loaded = new HashSet<>();
       Feature feature = new Feature("testFeature", Mode.AUTO, RIVALS, loaded::contains);

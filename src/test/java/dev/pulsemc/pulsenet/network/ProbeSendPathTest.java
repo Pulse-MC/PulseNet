@@ -1,12 +1,17 @@
 package dev.pulsemc.pulsenet.network;
 
 import dev.pulsemc.pulsenet.PulseConfig;
+import dev.pulsemc.pulsenet.feature.Feature;
+import dev.pulsemc.pulsenet.feature.Features;
 import dev.pulsemc.pulsenet.network.probe.PacketProbe;
 import dev.pulsemc.pulsenet.network.probe.ProbeSnapshot;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +49,29 @@ class ProbeSendPathTest {
       ProbeSnapshot snapshot = PacketProbe.snapshot(harness.probe());
       assertEquals(PACKETS + 1, snapshot.offLoopTasks());
       assertEquals(1, snapshot.dataFlushes());
+   }
+
+   @Test
+   void lazySubmissionChangesNeitherTheOrderNorTheNumberOfTasks() throws Exception{
+      for(Feature.Mode mode : new Feature.Mode[]{Feature.Mode.OFF, Feature.Mode.ON}){
+         ConnectionHarness.resetConfig();
+         ConnectionHarness.setConfig(Features.LAZY_PACKET_SUBMISSION.setting(), mode);
+         harness = new ConnectionHarness();
+
+         List<Packet<?>> sent = new ArrayList<>();
+         harness.listener.suspendFlushing();
+         for(int i = 0; i < PACKETS; i++){
+            Packet<?> packet = new ClientboundSetTimePacket(i, Map.of());
+            harness.listener.send(packet);
+            sent.add(packet);
+         }
+         harness.listener.resumeFlushing();
+
+         assertEquals(List.of(sent), harness.flushes(), "with lazy submission " + mode);
+         assertEquals(PACKETS + 1, PacketProbe.snapshot(harness.probe()).offLoopTasks(), "with lazy submission " + mode);
+         harness.close();
+      }
+      harness = new ConnectionHarness();
    }
 
    @Test

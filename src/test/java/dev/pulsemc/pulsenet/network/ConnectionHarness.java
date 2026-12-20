@@ -1,5 +1,7 @@
 package dev.pulsemc.pulsenet.network;
 
+import dev.pulsemc.pulsenet.accessors.ConnectionAccessor;
+import dev.pulsemc.pulsenet.PulseNet;
 import dev.pulsemc.pulsenet.PulseConfig;
 import dev.pulsemc.pulsenet.network.probe.ConnectionProbe;
 import io.netty.channel.ChannelDuplexHandler;
@@ -89,7 +91,7 @@ final class ConnectionHarness implements AutoCloseable {
    }
 
    ConnectionProbe probe(){
-      return ((ConnectionAccess) connection).pulsenet$getProbe();
+      return ((ConnectionAccessor) connection).pulsenet$getProbe();
    }
 
    @Override
@@ -101,7 +103,7 @@ final class ConnectionHarness implements AutoCloseable {
 
    @SuppressWarnings({"unchecked", "rawtypes"})
    static void setConfig(IConfigSetting<?> setting, Object value){
-      for(ConfigValue configValue : PulseConfig.get().values){
+      for(ConfigValue configValue : PulseNet.CONFIG.values){
          if(configValue.getName().equals(setting.getName())){
             configValue.setValue(value);
          }
@@ -111,14 +113,14 @@ final class ConnectionHarness implements AutoCloseable {
    /** Puts every setting back to its default, ignoring any file left by an earlier run. */
    static void resetConfig() throws IOException{
       bootstrap();
-      Files.deleteIfExists(FabricLoader.getInstance().getConfigDir().resolve(PulseConfig.FILE_NAME));
-      PulseConfig.get().read();
+      Files.deleteIfExists(FabricLoader.getInstance().getConfigDir().resolve(PulseConfig.CONFIG_NAME));
+      PulseNet.CONFIG.read();
    }
 
    private static synchronized void bootstrap(){
       SharedConstants.tryDetectVersion();
       Bootstrap.bootStrap();
-      PulseConfig.get();
+      java.util.Objects.requireNonNull(PulseNet.CONFIG);
    }
 
    // ─── Reflection helpers ─────────────────────────────────────────────

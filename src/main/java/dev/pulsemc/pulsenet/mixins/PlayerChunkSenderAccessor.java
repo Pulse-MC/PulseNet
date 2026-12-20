@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(PlayerChunkSender.class)
 public interface PlayerChunkSenderAccessor {
-
+   
    @Accessor("pendingChunks")
-   LongSet getPendingChunks();
+   LongSet pulsenet$getPendingChunks();
 }
