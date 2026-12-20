@@ -10,10 +10,6 @@ base {
     archivesName = project.archives_base_name
 }
 
-loom {
-    accessWidenerPath = file("src/main/resources/pulsenet.accesswidener")
-}
-
 // The test servers this build starts accept Minecraft's EULA (https://aka.ms/MinecraftEULA) by themselves, so that the
 // tests can run unattended. One switch for both of them: the game test's server and runBenchServer's.
 def testServersAcceptEula = true
@@ -106,7 +102,7 @@ tasks.register("writeBotArgs") {
     dependsOn "gametestClasses"
     doLast {
         def classpath = sourceSets.gametest.runtimeClasspath.files.collect { it.absolutePath.replace("\\", "/") }.join(File.pathSeparator)
-        file("build/bots.args").text = "-cp \"" + classpath + "\"\ndev.pulsemc.pulsenet.gametest.bots.BotMain\n"
+        file("build/bots.args").text = "-cp \"" + classpath + "\"\nnet.borisshoes.pulsenet.gametest.bots.BotMain\n"
     }
 }
 
@@ -163,6 +159,10 @@ dependencies {
     include(implementation("net.borisshoes:BorisLib:${project.borislib_version}"))
     // Already bundled by BorisLib. Named here only so the bench scenarios can compile against it
     implementation "eu.pb4:polymer-virtual-entity:${project.polymer_version}"
+    // The same for the settings screen: sgui for the menu, Polymer for BorisLib's menu items, the translations API to wrap tooltip text
+    implementation "eu.pb4:sgui:${project.sgui_version}"
+    implementation "eu.pb4:polymer-core:${project.polymer_version}"
+    implementation "xyz.nucleoid:server-translations-api:${project.translation_version}"
 
     if (project.hasProperty("with")) {
         project.property("with").toString().split(",").each { name ->

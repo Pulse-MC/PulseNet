@@ -1,6 +1,6 @@
 package testmod;
 
-import dev.pulsemc.pulsenet.network.probe.PacketSources;
+import net.borisshoes.pulsenet.network.probe.PacketSources;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;

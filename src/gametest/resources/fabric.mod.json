@@ -4,20 +4,20 @@
   "version": "1.0.0",
   "name": "PulseNet Client Game Tests",
   "description": "Runs a real client against a real dedicated server to check PulseNet end to end",
-  "license": "All-Rights-Reserved",
+  "license": "OSL-3.0",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.pulsemc.pulsenet.gametest.BenchServerDriver"
+      "net.borisshoes.pulsenet.gametest.BenchServerDriver"
     ],
     "client": [
-      "dev.pulsemc.pulsenet.gametest.AcceptServerPack",
-      "dev.pulsemc.pulsenet.gametest.MuteClient"
+      "net.borisshoes.pulsenet.gametest.AcceptServerPack",
+      "net.borisshoes.pulsenet.gametest.MuteClient"
     ],
     "fabric-client-gametest": [
-      "dev.pulsemc.pulsenet.gametest.ProbeEndToEndTest",
-      "dev.pulsemc.pulsenet.gametest.BenchScenariosTest",
-      "dev.pulsemc.pulsenet.gametest.JfrCrossCheckTest"
+      "net.borisshoes.pulsenet.gametest.ProbeEndToEndTest",
+      "net.borisshoes.pulsenet.gametest.BenchScenariosTest",
+      "net.borisshoes.pulsenet.gametest.JfrCrossCheckTest"
     ]
   },
   "depends": {

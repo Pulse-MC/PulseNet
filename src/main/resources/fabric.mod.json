@@ -3,19 +3,25 @@
   "id": "pulsenet",
   "version": "${version}",
   "name": "PulseNet",
-  "description": "The heartbeat of high-performance Minecraft networking, in Fabric form!",
-  "authors": [],
-  "contact": {},
-  "license": "All-Rights-Reserved",
+  "description": "Network performance for Fabric servers: fewer wake-ups, fewer socket writes and fewer packets.",
+  "authors": [
+    "BorisShoes"
+  ],
+  "contact": {
+    "repo": "https://github.com/Pulse-MC/PulseNet",
+    "sources": "https://github.com/Pulse-MC/PulseNet",
+    "issues": "https://github.com/Pulse-MC/PulseNet/issues",
+    "discord": "https://discord.gg/dTKPeNEg6r"
+  },
+  "license": "OSL-3.0",
   "icon": "assets/pulsenet/icon.png",
   "environment": "*",
-  "accessWidener": "pulsenet.accesswidener",
   "entrypoints": {
     "client": [
-      "dev.pulsemc.pulsenet.client.PulseNetClient"
+      "net.borisshoes.pulsenet.client.PulseNetClient"
     ],
     "main": [
-      "dev.pulsemc.pulsenet.PulseNet"
+      "net.borisshoes.pulsenet.PulseNet"
     ]
   },
   "mixins": [
