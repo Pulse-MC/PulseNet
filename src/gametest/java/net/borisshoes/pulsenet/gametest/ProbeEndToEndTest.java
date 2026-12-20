@@ -1,26 +1,26 @@
 package net.borisshoes.pulsenet.gametest;
 
 import eu.pb4.sgui.api.ClickType;
-import eu.pb4.sgui.api.gui.SlotBasedGui;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.minecraft.world.inventory.ContainerInput;
 import eu.pb4.sgui.api.SguiUtils;
-import net.borisshoes.pulsenet.gui.PulseConfigGui;
-import net.borisshoes.pulsenet.PulseNet;
+import eu.pb4.sgui.api.gui.SlotBasedGui;
 import net.borisshoes.pulsenet.PulseConfig;
+import net.borisshoes.pulsenet.PulseNet;
 import net.borisshoes.pulsenet.feature.Feature;
 import net.borisshoes.pulsenet.feature.Features;
 import net.borisshoes.pulsenet.feature.Preset;
+import net.borisshoes.pulsenet.gui.PulseConfigGui;
 import net.borisshoes.pulsenet.network.probe.PacketSources;
 import net.borisshoes.pulsenet.network.protocol.PulseProtocol;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.inventory.ContainerInput;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -38,30 +38,30 @@ import java.util.stream.Stream;
  * Run with {@code gradlew runClientGameTest}. It opens a game window for about a minute.
  */
 public class ProbeEndToEndTest implements FabricClientGameTest {
-
+   
    private static final String LABEL = "gametest";
    private static final int PARTICLES = 20;
-
+   
    @Override
    public void runTest(ClientGameTestContext context){
       // The other two tests are asked for by name and run by themselves
       if(Boolean.getBoolean(BenchScenariosTest.ENABLED) || Boolean.getBoolean(JfrCrossCheckTest.ENABLED)) return;
-
+      
       Path folder = FabricLoader.getInstance().getGameDir().resolve("pulsenet-probe");
       deleteOldResults(folder);
-
+      
       ServerStart.checkEula();
       try(TestDedicatedServerContext server = context.worldBuilder().createServer();
           TestDedicatedServerConnection connection = server.connect()){
          connection.waitForChunksRender();
          context.waitTicks(20);
-
+         
          double volume = context.computeOnClient(client -> client.options.getSoundSourceOptionInstance(SoundSource.MASTER).get());
          check(volume == 0.0, "the test client is not muted (master volume " + volume + ")");
-
+         
          boolean greeted = server.computeOnServer(minecraftServer -> PulseProtocol.hasPulseNet(minecraftServer.getPlayerList().getPlayers().getFirst()));
          check(greeted, "the server never learned that this client has PulseNet");
-
+         
          // A fresh window on both ends, then some traffic to fill it: a teleport loads new chunks
          server.runCommand("pulse probe reset");
          // The client starts its new window when its main thread gets to the request, so let it
@@ -73,7 +73,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          // it judges a particle's distance from where its camera was at the last frame
          context.waitTicks(10);
          connection.waitForChunksRender();
-
+         
          // Switched on directly and not through the setting, which would be saved for the runs after this one
          server.runOnServer(minecraftServer -> PacketSources.setEnabled(true));
          // One packet per point and nothing in between, the way BorisLib draws a line
@@ -86,7 +86,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
             }
          });
          context.waitTicks(40);
-
+         
          String player = server.computeOnServer(minecraftServer -> minecraftServer.getPlayerList().getPlayers().getFirst().getPlainTextName());
          server.runCommand("pulse probe sizing");
          server.runCommand("pulse probe sources");
@@ -95,7 +95,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          context.runOnClient(client -> client.getConnection().sendCommand("pulseclient probe dump " + LABEL + "own"));
          context.waitTicks(40);
          server.runOnServer(minecraftServer -> PacketSources.setEnabled(false));
-
+         
          // The presets, through the command a server admin would use
          check(server.computeOnServer(minecraftServer -> Preset.current(Features.all())) == Preset.MAX_PERFORMANCE, "a new install is not on maxPerformance");
          check(server.computeOnServer(minecraftServer -> Features.all().stream().allMatch(Feature::isActive)), "a new install has a feature off");
@@ -109,7 +109,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          server.runCommand("pulse preset maxPerformance");
          check(server.computeOnServer(minecraftServer -> Features.all().stream().allMatch(Feature::isActive)), "maxPerformance left a feature off");
          server.runCommand("pulse features");
-
+         
          // The settings screen: opened for the player, clicked the way a player clicks, and looked at
          // Without permission every button is shown and none can be clicked
          server.runCommand("execute as " + player + " run pulse gui");
@@ -147,7 +147,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          server.runOnServer(minecraftServer -> SguiUtils.getCurrentGui(minecraftServer.getPlayerList().getPlayers().getFirst()).close());
          context.waitTicks(10);
       }
-
+      
       Map<String, String> serverCsv = readCsv(only(folder, name -> name.startsWith(LABEL + "-") && !name.contains("-client")));
       check(positive(serverCsv, "wire,bytes"), "the server measured no bytes on the wire");
       check(positive(serverCsv, "chunks,encoded"), "the server encoded no chunks");
@@ -159,12 +159,12 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
       check(number(serverCsv, "particles,packets") >= PARTICLES, "the server counted only " + serverCsv.get("particles,packets") + " particle packets");
       check(number(serverCsv, "particles,packets_in_runs") >= PARTICLES, "the particles were not seen as one run: " + serverCsv.get("particles,packets_in_runs"));
       check(number(serverCsv, "particle_runs,16-31") == 1, "the run of " + PARTICLES + " particles landed in the wrong band");
-
+      
       // This test's own code is not a mod to the tracker, so the particles above are vanilla's
       check(number(serverCsv, "source_type_packets,minecraft:ServerLevel | ClientboundLevelParticlesPacket") >= PARTICLES,
             "the particles were not filed under the vanilla class that sent them: " + sourceRows(serverCsv));
       check(number(serverCsv, "sources,stacks_read") > 0, "no call stacks were read");
-
+      
       Map<String, String> clientCsv = readCsv(only(folder, name -> name.startsWith(LABEL + "-") && name.contains("-client-")));
       checkClientCsv(clientCsv, "the report the server asked for");
       check(number(clientCsv, "particles,max_alive") >= PARTICLES, "the client saw " + clientCsv.get("particles,max_alive") + " particles alive, fewer than were sent");
@@ -173,7 +173,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
             "the server and the client disagree about how many chunk bytes were sent");
       checkClientCsv(readCsv(only(folder, name -> name.startsWith(LABEL + "own-"))), "the client's own dump");
    }
-
+   
    private static String sourceRows(Map<String, String> csv){
       StringBuilder out = new StringBuilder();
       csv.forEach((key, value) -> {
@@ -181,7 +181,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
       });
       return out.toString();
    }
-
+   
    private static void clickGui(TestServerContext server, int slot, boolean rightClick){
       server.runOnServer(minecraftServer -> {
          // What sgui calls when the click packet arrives
@@ -189,7 +189,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          gui.click(slot, rightClick ? ClickType.MOUSE_RIGHT : ClickType.MOUSE_LEFT, ContainerInput.PICKUP);
       });
    }
-
+   
    private static void checkClientCsv(Map<String, String> csv, String which){
       check(positive(csv, "frames,count"), which + " has no frames");
       check(positive(csv, "packet_handling,packets"), which + " has no handled packets");
@@ -199,23 +199,25 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
       check(csv.containsKey("chunk_batch_millis,0"), which + " has no chunk batch samples");
       check(csv.containsKey("particles,max_alive"), which + " has no particle numbers");
    }
-
+   
    private static void check(boolean condition, String message){
       if(!condition){
          throw new AssertionError(message);
       }
    }
-
+   
    private static boolean positive(Map<String, String> csv, String key){
       return number(csv, key) > 0;
    }
-
-   /** The value of a row, or -1 if the file has no such row. */
+   
+   /**
+    * The value of a row, or -1 if the file has no such row.
+    */
    private static double number(Map<String, String> csv, String key){
       String value = csv.get(key);
       return value == null ? -1 : Double.parseDouble(value);
    }
-
+   
    private static Path only(Path folder, java.util.function.Predicate<String> matches){
       try(Stream<Path> files = Files.list(folder)){
          List<Path> found = files.filter(file -> matches.test(file.getFileName().toString())).toList();
@@ -225,8 +227,10 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          throw new AssertionError("could not list " + folder, e);
       }
    }
-
-   /** The file as {@code "section,name" -> value}. */
+   
+   /**
+    * The file as {@code "section,name" -> value}.
+    */
    private static Map<String, String> readCsv(Path path){
       Map<String, String> rows = new HashMap<>();
       try{
@@ -239,7 +243,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
       }
       return rows;
    }
-
+   
    private static void deleteOldResults(Path folder){
       if(!Files.isDirectory(folder)) return;
       try(Stream<Path> files = Files.list(folder)){

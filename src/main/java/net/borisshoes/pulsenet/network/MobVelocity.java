@@ -97,7 +97,8 @@ public class MobVelocity {
    }
    
    static boolean sendsNow(double differenceSq, double verticalChange, int ticksSinceSent, boolean atRest){
-      if(differenceSq >= thresholdSq && (Math.abs(verticalChange) >= threshold || ticksSinceSent >= interval)) return true;
+      if(differenceSq >= thresholdSq && (Math.abs(verticalChange) >= threshold || ticksSinceSent >= interval))
+         return true;
       // Vanilla's own rule: a mob that has come to rest is told so whatever the size of the change
       return atRest;
    }

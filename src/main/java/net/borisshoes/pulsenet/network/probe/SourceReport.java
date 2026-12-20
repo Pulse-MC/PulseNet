@@ -3,12 +3,7 @@ package net.borisshoes.pulsenet.network.probe;
 import net.borisshoes.pulsenet.network.protocol.ParticleRunPayload;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 
 public class SourceReport {

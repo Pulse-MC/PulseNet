@@ -1,13 +1,7 @@
 package net.borisshoes.pulsenet.gametest.bots;
 
 import io.netty.bootstrap.Bootstrap;
-import io.netty.channel.AdaptiveRecvByteBufAllocator;
-import io.netty.channel.Channel;
-import io.netty.channel.FixedRecvByteBufAllocator;
-import io.netty.channel.ChannelInitializer;
-import io.netty.channel.ChannelOption;
-import io.netty.channel.EventLoopGroup;
-import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.channel.*;
 import io.netty.channel.nio.NioIoHandler;
 import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.util.concurrent.DefaultThreadFactory;
@@ -23,13 +17,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * there are people to play them.
  */
 public final class BotSwarm implements AutoCloseable {
-
+   
    // Named so that a profile of the server's own network threads leaves these out
    private final EventLoopGroup group = new MultiThreadIoEventLoopGroup(2, new DefaultThreadFactory("PulseNet bot", true), NioIoHandler.newFactory());
    private final List<Bot> bots = new ArrayList<>();
    private final List<Channel> channels = new ArrayList<>();
    private final List<String> failures = new CopyOnWriteArrayList<>();
-
+   
    /**
     * Starts {@code count} bots connecting. They join over the next moments; see {@link #inPlay}.
     *
@@ -38,8 +32,10 @@ public final class BotSwarm implements AutoCloseable {
    public void connect(String host, int port, int count, int slow){
       connect(host, port, count, slow, Bot.NARROW_VIEW);
    }
-
-   /** @param viewDistance the view each of these bots asks for, in chunks. The others ask for very little */
+   
+   /**
+    * @param viewDistance the view each of these bots asks for, in chunks. The others ask for very little
+    */
    public void connect(String host, int port, int count, int slow, int viewDistance){
       for(int i = 0; i < count; i++){
          boolean isSlow = i < slow;
@@ -63,39 +59,47 @@ public final class BotSwarm implements AutoCloseable {
          channels.add(bootstrap.connect(host, port).channel());
       }
    }
-
+   
    public int size(){
       return bots.size();
    }
-
-   /** How many bots have got as far as the world. */
+   
+   /**
+    * How many bots have got as far as the world.
+    */
    public int inPlay(){
       return (int) bots.stream().filter(bot -> bot.phase() == Bot.Phase.PLAY).count();
    }
-
-   /** Why any bot gave up, in the order it happened. Empty while all is well. */
+   
+   /**
+    * Why any bot gave up, in the order it happened. Empty while all is well.
+    */
    public List<String> failures(){
       return List.copyOf(failures);
    }
-
-   /** Puts the slow bots on their slow link, or takes them off it. */
+   
+   /**
+    * Puts the slow bots on their slow link, or takes them off it.
+    */
    public void setThrottled(boolean throttled){
       bots.forEach(bot -> bot.setThrottled(throttled));
    }
-
-   /** How many of the slow bots are still in the world. */
+   
+   /**
+    * How many of the slow bots are still in the world.
+    */
    public int slowInPlay(){
       return (int) bots.stream().filter(bot -> bot.isSlow() && bot.phase() == Bot.Phase.PLAY).count();
    }
-
+   
    public void setSwinging(boolean swinging){
       bots.forEach(bot -> bot.setSwinging(swinging));
    }
-
+   
    public long packetsRead(){
       return bots.stream().mapToLong(Bot::packetsRead).sum();
    }
-
+   
    @Override
    public void close(){
       channels.forEach(Channel::close);

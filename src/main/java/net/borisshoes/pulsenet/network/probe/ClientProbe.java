@@ -5,12 +5,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -104,7 +99,9 @@ public class ClientProbe {
    }
    
    public void recordDecoded(Packet<?> packet, int bytes){
-      Object key = packet instanceof ClientboundCustomPayloadPacket(CustomPacketPayload payload) ? payload.type() : packet.getClass();
+      Object key = packet instanceof ClientboundCustomPayloadPacket(
+            CustomPacketPayload payload
+      ) ? payload.type() : packet.getClass();
       TypeCounter counter = packetTypes.get(key);
       if(counter == null){
          counter = packetTypes.computeIfAbsent(key, k -> new TypeCounter());

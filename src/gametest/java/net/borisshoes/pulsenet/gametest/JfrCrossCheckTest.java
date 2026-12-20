@@ -12,12 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -29,40 +24,40 @@ import java.util.stream.Stream;
  * {@code build/jfr-check/jfr-check.md}.
  */
 public class JfrCrossCheckTest implements FabricClientGameTest {
-
+   
    static final String ENABLED = "pulsenet.jfr";
    private static final String OUTPUT = "pulsenet.jfr.out";
    private static final String LABEL = "jfrcheck";
-
+   
    // The probe names a packet by its class, the recorder by its registered id. These are the ones the usual rule misses
    private static final Map<String, String> ODD_NAMES = Map.of(
          "minecraft:move_entity_pos", "Pos",
          "minecraft:move_entity_pos_rot", "PosRot",
          "minecraft:move_entity_rot", "Rot"
    );
-
+   
    @Override
    public void runTest(ClientGameTestContext context){
       if(!Boolean.getBoolean(ENABLED)) return;
-
+      
       Path gameDir = FabricLoader.getInstance().getGameDir();
       Path probeFolder = gameDir.resolve("pulsenet-probe");
       Path debugFolder = gameDir.resolve("debug");
       Path output = Path.of(System.getProperty(OUTPUT, "jfr-check"));
-
+      
       ServerStart.checkEula();
       try(TestDedicatedServerContext server = context.worldBuilder().createServer();
           TestDedicatedServerConnection connection = server.connect()){
          connection.waitForChunksRender();
          context.waitTicks(40);
-
+         
          // Both windows open in the same server task, the recorder's first, so it can only have seen more
          server.runOnServer(minecraftServer -> {
             run(minecraftServer, "jfr start");
             run(minecraftServer, "pulse probe reset");
          });
          context.waitTicks(10);
-
+         
          // A bit of everything: single particles, a new view's worth of chunks, and mobs to track
          for(int i = 0; i < 300; i++){
             server.runCommand("execute at @a run particle minecraft:flame ~ ~1 ~2 0 0 0 0 1 force");
@@ -74,14 +69,14 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
             server.runCommand("execute at @a run summon minecraft:cow ~2 ~ ~2");
          }
          context.waitTicks(200);
-
+         
          server.runOnServer(minecraftServer -> {
             run(minecraftServer, "pulse probe dump " + LABEL);
             run(minecraftServer, "jfr stop");
          });
          context.waitTicks(20);
       }
-
+      
       Map<String, long[]> probe = readProbe(newest(probeFolder, name -> name.startsWith(LABEL + "-") && !name.contains("-client-")));
       Map<String, long[]> recorder = readRecording(newest(debugFolder, name -> name.endsWith(".jfr")));
       String report = compare(probe, recorder);
@@ -92,7 +87,7 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
       }catch(IOException e){
          throw new AssertionError("could not write the comparison to " + output, e);
       }
-
+      
       long[] probeTotal = total(probe);
       long[] recorderTotal = total(recorder);
       check(probeTotal[0] > 1000, "the probe only saw " + probeTotal[0] + " packets, so this compared nothing");
@@ -105,30 +100,36 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
                "the probe and the flight recorder disagree about " + type);
       }
    }
-
+   
    private static void run(MinecraftServer server, String command){
       server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
    }
-
+   
    // ─── Reading both sides ─────────────────────────────────────────────
-
-   /** The probe's CSV as {@code packet name -> [count, bytes]}. */
+   
+   /**
+    * The probe's CSV as {@code packet name -> [count, bytes]}.
+    */
    private static Map<String, long[]> readProbe(Path csv){
       Map<String, long[]> types = new HashMap<>();
       try{
          for(String line : Files.readAllLines(csv)){
             String[] parts = line.split(",");
             if(parts.length != 3) continue;
-            if(parts[0].equals("packet_count")) types.computeIfAbsent(parts[1], k -> new long[2])[0] = Long.parseLong(parts[2]);
-            if(parts[0].equals("packet_bytes")) types.computeIfAbsent(parts[1], k -> new long[2])[1] = Long.parseLong(parts[2]);
+            if(parts[0].equals("packet_count"))
+               types.computeIfAbsent(parts[1], k -> new long[2])[0] = Long.parseLong(parts[2]);
+            if(parts[0].equals("packet_bytes"))
+               types.computeIfAbsent(parts[1], k -> new long[2])[1] = Long.parseLong(parts[2]);
          }
       }catch(IOException e){
          throw new AssertionError("could not read " + csv, e);
       }
       return types;
    }
-
-   /** The recording's clientbound play packets as {@code probe-style packet name -> [count, bytes]}. */
+   
+   /**
+    * The recording's clientbound play packets as {@code probe-style packet name -> [count, bytes]}.
+    */
    private static Map<String, long[]> readRecording(Path recording){
       Map<String, long[]> types = new HashMap<>();
       try{
@@ -145,8 +146,10 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
       }
       return types;
    }
-
-   /** {@code minecraft:level_particles} is {@code ClientboundLevelParticlesPacket} to the probe. */
+   
+   /**
+    * {@code minecraft:level_particles} is {@code ClientboundLevelParticlesPacket} to the probe.
+    */
    private static String probeName(String packetId){
       String odd = ODD_NAMES.get(packetId);
       if(odd != null) return odd;
@@ -156,9 +159,9 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
       }
       return name.append("Packet").toString();
    }
-
+   
    // ─── Comparing ──────────────────────────────────────────────────────
-
+   
    private static String compare(Map<String, long[]> probe, Map<String, long[]> recorder){
       // Custom payloads are one type to the recorder and one per channel to the probe
       Map<String, long[]> folded = new HashMap<>();
@@ -167,13 +170,13 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
          into[0] += totals[0];
          into[1] += totals[1];
       });
-
+      
       Map<String, long[][]> rows = new TreeMap<>();
       folded.forEach((name, totals) -> rows.computeIfAbsent(name, k -> new long[2][2])[0] = totals);
       recorder.forEach((name, totals) -> rows.computeIfAbsent(name, k -> new long[2][2])[1] = totals);
       List<Map.Entry<String, long[][]>> sorted = new ArrayList<>(rows.entrySet());
       sorted.sort((a, b) -> Long.compare(Math.max(b.getValue()[0][1], b.getValue()[1][1]), Math.max(a.getValue()[0][1], a.getValue()[1][1])));
-
+      
       StringBuilder out = new StringBuilder();
       out.append("# The probe against vanilla's flight recorder\n\n");
       out.append("Clientbound play packets over the same stretch of play. The recorder's window opens a moment before the probe's and closes a moment after.\n\n");
@@ -193,7 +196,7 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
       out.append("\nA custom payload the recorder has and the probe does not is expected: `/pulse probe dump` takes the server's numbers and then asks the client for its own, and that request is a custom payload.\n");
       return out.toString();
    }
-
+   
    private static long[] total(Map<String, long[]> types){
       long[] total = new long[2];
       types.values().forEach(totals -> {
@@ -202,9 +205,9 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
       });
       return total;
    }
-
+   
    // ─── Files ──────────────────────────────────────────────────────────
-
+   
    private static Path newest(Path folder, java.util.function.Predicate<String> matches){
       try(Stream<Path> files = Files.list(folder)){
          return files.filter(file -> matches.test(file.getFileName().toString()))
@@ -214,7 +217,7 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
          throw new AssertionError("could not list " + folder, e);
       }
    }
-
+   
    private static void check(boolean condition, String message){
       if(!condition){
          throw new AssertionError(message);

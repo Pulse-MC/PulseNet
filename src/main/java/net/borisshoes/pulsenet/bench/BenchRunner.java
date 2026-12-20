@@ -1,13 +1,6 @@
 package net.borisshoes.pulsenet.bench;
 
-import net.borisshoes.pulsenet.bench.scenario.ChunkScenario;
-import net.borisshoes.pulsenet.bench.scenario.EntityScenario;
-import net.borisshoes.pulsenet.bench.scenario.HerdScenario;
-import net.borisshoes.pulsenet.bench.scenario.HolderScenario;
-import net.borisshoes.pulsenet.bench.scenario.IdleScenario;
-import net.borisshoes.pulsenet.bench.scenario.InteractScenario;
-import net.borisshoes.pulsenet.bench.scenario.ParticleScenario;
-import net.borisshoes.pulsenet.bench.scenario.StressScenario;
+import net.borisshoes.pulsenet.bench.scenario.*;
 import net.borisshoes.pulsenet.network.ClientReports;
 import net.borisshoes.pulsenet.network.probe.ConnectionProbe;
 import net.borisshoes.pulsenet.network.probe.PacketProbe;
@@ -45,7 +38,7 @@ public class BenchRunner {
       }
    }
    
-   enum Phase { PREPARE, SETTLE, RESET, RUN, COLLECT }
+   enum Phase {PREPARE, SETTLE, RESET, RUN, COLLECT}
    
    private static @Nullable Run current;
    

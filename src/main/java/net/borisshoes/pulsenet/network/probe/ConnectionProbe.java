@@ -8,13 +8,7 @@ import net.minecraft.network.protocol.BundlePacket;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
-import net.minecraft.network.protocol.game.ClientboundChunkBatchStartPacket;
-import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
-import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
-import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.*;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -413,7 +407,9 @@ public class ConnectionProbe {
    }
    
    static Object typeKey(Packet<?> packet){
-      return packet instanceof ClientboundCustomPayloadPacket(CustomPacketPayload payload) ? payload.type() : packet.getClass();
+      return packet instanceof ClientboundCustomPayloadPacket(
+            CustomPacketPayload payload
+      ) ? payload.type() : packet.getClass();
    }
    
    static String typeName(Object key){

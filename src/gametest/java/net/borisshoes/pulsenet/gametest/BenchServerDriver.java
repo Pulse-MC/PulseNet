@@ -1,11 +1,11 @@
 package net.borisshoes.pulsenet.gametest;
 
-import net.borisshoes.pulsenet.PulseNet;
-import net.borisshoes.pulsenet.PulseConfig;
-import net.borisshoes.pulsenet.bench.BenchContext;
-import net.borisshoes.pulsenet.feature.Preset;
-import net.borisshoes.pulsenet.bench.BenchRunner;
 import net.borisshoes.borislib.config.ConfigValue;
+import net.borisshoes.pulsenet.PulseConfig;
+import net.borisshoes.pulsenet.PulseNet;
+import net.borisshoes.pulsenet.bench.BenchContext;
+import net.borisshoes.pulsenet.bench.BenchRunner;
+import net.borisshoes.pulsenet.feature.Preset;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -25,7 +25,7 @@ import org.apache.logging.log4j.Logger;
  * {@code -Dpulsenet.bench.server.set=name=value,name=value} sets PulseNet settings for the run.
  */
 public class BenchServerDriver implements ModInitializer {
-
+   
    private static final Logger LOGGER = LogManager.getLogger("pulsenet-bench-server");
    // A view distance of ten, and a little over
    private static final int GENERATE_RADIUS = 12;
@@ -33,18 +33,18 @@ public class BenchServerDriver implements ModInitializer {
    private static final int BETWEEN_RUNS_TICKS = 100;
    // Ten minutes: a server nobody joins must not stay up
    private static final int GIVE_UP_TICKS = 20 * 600;
-
+   
    private String scenario;
    private int amount;
    private int players;
    private int runs;
-
+   
    private int ticks;
    private int settled;
    private int played;
    private boolean running;
    private int pause;
-
+   
    @Override
    public void onInitialize(){
       String spec = System.getProperty("pulsenet.bench.server");
@@ -55,7 +55,7 @@ public class BenchServerDriver implements ModInitializer {
       players = Integer.parseInt(parts[2]);
       runs = Integer.parseInt(parts[3]);
       applySettings(System.getProperty("pulsenet.bench.server.set", ""));
-
+      
       ServerLifecycleEvents.SERVER_STARTED.register(server -> {
          command(server, "whitelist off");
          // What the game test sets too: night, rain and whatever spawns in them would make every run different
@@ -80,7 +80,7 @@ public class BenchServerDriver implements ModInitializer {
       });
       ServerTickEvents.END_SERVER_TICK.register(this::tick);
    }
-
+   
    private void tick(MinecraftServer server){
       ticks++;
       if(played >= runs){
@@ -117,8 +117,10 @@ public class BenchServerDriver implements ModInitializer {
       }
       running = true;
    }
-
-   /** {@code name=value,name=value}: set for this run and not saved. {@code preset=maxPerformance} loads a preset. */
+   
+   /**
+    * {@code name=value,name=value}: set for this run and not saved. {@code preset=maxPerformance} loads a preset.
+    */
    @SuppressWarnings({"rawtypes", "unchecked"})
    private static void applySettings(String pairs){
       for(String pair : pairs.split(",")){
@@ -144,7 +146,7 @@ public class BenchServerDriver implements ModInitializer {
          if(!found) throw new IllegalArgumentException(name + " is not a PulseNet setting");
       }
    }
-
+   
    private static void command(MinecraftServer server, String command){
       server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
    }

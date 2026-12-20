@@ -5,51 +5,20 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.CompressionDecoder;
-import net.minecraft.network.CompressionEncoder;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.VarInt;
+import net.minecraft.network.*;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
-import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
-import net.minecraft.network.protocol.common.ClientboundPingPacket;
-import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
-import net.minecraft.network.protocol.common.CommonPacketTypes;
-import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
-import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
-import net.minecraft.network.protocol.common.ServerboundPongPacket;
-import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
-import net.minecraft.network.protocol.configuration.ClientboundSelectKnownPacks;
-import net.minecraft.network.protocol.configuration.ConfigurationPacketTypes;
-import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
-import net.minecraft.network.protocol.configuration.ServerboundAcceptCodeOfConductPacket;
-import net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket;
-import net.minecraft.network.protocol.configuration.ServerboundSelectKnownPacks;
+import net.minecraft.network.protocol.common.*;
+import net.minecraft.network.protocol.configuration.*;
 import net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket;
 import net.minecraft.network.protocol.cookie.CookiePacketTypes;
 import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
-import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
-import net.minecraft.network.protocol.game.GamePacketTypes;
-import net.minecraft.network.protocol.game.GameProtocols;
-import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
-import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
-import net.minecraft.network.protocol.game.ServerboundPunchPacket;
+import net.minecraft.network.protocol.game.*;
 import net.minecraft.network.protocol.handshake.ClientIntent;
 import net.minecraft.network.protocol.handshake.ClientIntentionPacket;
 import net.minecraft.network.protocol.handshake.HandshakeProtocols;
-import net.minecraft.network.protocol.login.ClientboundCustomQueryPacket;
-import net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket;
-import net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket;
-import net.minecraft.network.protocol.login.ClientboundSetupCompressionPacket;
-import net.minecraft.network.protocol.login.ConnectionOptionsPacket;
-import net.minecraft.network.protocol.login.LoginProtocols;
-import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
-import net.minecraft.network.protocol.login.ServerboundHelloPacket;
-import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
+import net.minecraft.network.protocol.login.*;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.world.entity.HumanoidArm;
@@ -76,15 +45,15 @@ import java.util.function.Consumer;
  * registries, which a bot never builds; none of the packets it sends or decodes uses them.
  */
 final class Bot extends ChannelInboundHandlerAdapter {
-
-   enum Phase { LOGIN, CONFIGURATION, PLAY, CLOSED }
-
+   
+   enum Phase {LOGIN, CONFIGURATION, PLAY, CLOSED}
+   
    // A narrow view. A bot is there to be an audience, and every bench run moves the whole crowd to the test site and
    // back: with a full view that is hundreds of chunks for each bot each way, and minutes of compression a run
    static final int NARROW_VIEW = 3;
    // What the bot tells the server it can take, in chunks a tick. A real client measures this; 64 is near what one settles on
    private static final float CHUNKS_PER_TICK = 64f;
-
+   
    private static final StreamCodec<ByteBuf, Packet<? super net.minecraft.network.protocol.handshake.ServerHandshakePacketListener>> HANDSHAKE_OUT = HandshakeProtocols.SERVERBOUND.codec();
    private static final StreamCodec<ByteBuf, Packet<? super net.minecraft.network.protocol.login.ServerLoginPacketListener>> LOGIN_OUT = LoginProtocols.SERVERBOUND.codec();
    private static final StreamCodec<ByteBuf, Packet<? super net.minecraft.network.protocol.login.ClientLoginPacketListener>> LOGIN_IN = LoginProtocols.CLIENTBOUND.codec();
@@ -95,25 +64,27 @@ final class Bot extends ChannelInboundHandlerAdapter {
             public boolean hasInfiniteMaterials(){
                return false;
             }
-
+            
             @Override
             public boolean canUseCommandBlocks(){
                return false;
             }
          }).codec();
-
+   
    private static final Map<Integer, PacketType<?>> CONFIGURATION_IDS = ids(ConfigurationProtocols.CLIENTBOUND_TEMPLATE.details());
    private static final Map<Integer, PacketType<?>> PLAY_IDS = ids(GameProtocols.CLIENTBOUND_TEMPLATE.details());
-
+   
    private static Map<Integer, PacketType<?>> ids(net.minecraft.network.ProtocolInfo.Details details){
       Map<Integer, PacketType<?>> ids = new HashMap<>();
       details.listPackets((type, id) -> ids.put(id, type));
       return ids;
    }
-
-   /** How much a slow bot reads each time it reads, twenty times a second: about 80 KB a second in all. */
+   
+   /**
+    * How much a slow bot reads each time it reads, twenty times a second: about 80 KB a second in all.
+    */
    static final int SLOW_READ_BYTES = 4096;
-
+   
    final String name;
    // A slow bot stands in for a player on a poor link: it only takes a little off the socket at a time
    private final boolean slow;
@@ -121,7 +92,7 @@ final class Bot extends ChannelInboundHandlerAdapter {
    private final int port;
    private final Consumer<String> failed;
    private final ClientInformation information;
-
+   
    private volatile Phase phase = Phase.LOGIN;
    private volatile boolean swinging;
    private volatile boolean throttled;
@@ -131,12 +102,14 @@ final class Bot extends ChannelInboundHandlerAdapter {
    private int pendingTeleport = -1;
    private int compressionThreshold;
    private volatile long packetsRead;
-
+   
    Bot(String name, String host, int port, boolean slow, Consumer<String> failed){
       this(name, host, port, slow, NARROW_VIEW, failed);
    }
-
-   /** @param viewDistance the view the bot asks the server for, in chunks */
+   
+   /**
+    * @param viewDistance the view the bot asks the server for, in chunks
+    */
    Bot(String name, String host, int port, boolean slow, int viewDistance, Consumer<String> failed){
       this.information = new ClientInformation("en_us", viewDistance, ChatVisiblity.FULL, true, 0x7f, HumanoidArm.RIGHT, false, true, ParticleStatus.ALL);
       this.slow = slow;
@@ -145,22 +118,24 @@ final class Bot extends ChannelInboundHandlerAdapter {
       this.port = port;
       this.failed = failed;
    }
-
+   
    Phase phase(){
       return phase;
    }
-
+   
    long packetsRead(){
       return packetsRead;
    }
-
-   /** While on, the bot swings its arm twenty times a second, which the server tells every player who can see it. */
+   
+   /**
+    * While on, the bot swings its arm twenty times a second, which the server tells every player who can see it.
+    */
    void setSwinging(boolean swinging){
       this.swinging = swinging;
    }
-
+   
    // ─── Netty ──────────────────────────────────────────────────────────
-
+   
    @Override
    public void channelActive(ChannelHandlerContext ctx){
       context = ctx;
@@ -172,11 +147,11 @@ final class Bot extends ChannelInboundHandlerAdapter {
          ctx.read();
       }
    }
-
+   
    boolean isSlow(){
       return slow;
    }
-
+   
    @Override
    public void channelRead(ChannelHandlerContext ctx, Object message){
       ByteBuf frame = (ByteBuf) message;
@@ -196,7 +171,7 @@ final class Bot extends ChannelInboundHandlerAdapter {
          frame.release();
       }
    }
-
+   
    @Override
    public void channelReadComplete(ChannelHandlerContext ctx){
       // An ordinary bot, and a slow one that has not been slowed down yet, reads on as fast as data arrives
@@ -204,8 +179,10 @@ final class Bot extends ChannelInboundHandlerAdapter {
          ctx.read();
       }
    }
-
-   /** From now on a slow bot reads only a little each tick. Does nothing to an ordinary one. */
+   
+   /**
+    * From now on a slow bot reads only a little each tick. Does nothing to an ordinary one.
+    */
    void setThrottled(boolean throttled){
       this.throttled = throttled;
       ChannelHandlerContext ctx = context;
@@ -213,7 +190,7 @@ final class Bot extends ChannelInboundHandlerAdapter {
          ctx.executor().execute(ctx::read);
       }
    }
-
+   
    @Override
    public void channelInactive(ChannelHandlerContext ctx){
       if(phase != Phase.CLOSED && phase != Phase.PLAY){
@@ -221,13 +198,13 @@ final class Bot extends ChannelInboundHandlerAdapter {
       }
       phase = Phase.CLOSED;
    }
-
+   
    @Override
    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause){
       fail(String.valueOf(cause));
       ctx.close();
    }
-
+   
    private void tick(){
       // The channel does not read by itself. A slow bot asks for one small read a tick, once it is in the world;
       // until then it reads as fast as any other, or it would never get through the chunks sent on joining
@@ -250,15 +227,17 @@ final class Bot extends ChannelInboundHandlerAdapter {
          send(PLAY_OUT, ServerboundPunchPacket.INSTANCE);
       }
    }
-
+   
    // ─── Login ──────────────────────────────────────────────────────────
-
+   
    private void readLogin(ChannelHandlerContext ctx, ByteBuf frame){
       Packet<?> packet = LOGIN_IN.decode(frame);
       switch(packet){
          // Only says what the threshold will be. Compression starts with the packet that ends the login
-         case ClientboundSetupCompressionPacket compression -> compressionThreshold = compression.compressionThreshold();
-         case ClientboundCustomQueryPacket query -> send(LOGIN_OUT, new ServerboundCustomQueryAnswerPacket(query.transactionId(), null));
+         case ClientboundSetupCompressionPacket compression ->
+               compressionThreshold = compression.compressionThreshold();
+         case ClientboundCustomQueryPacket query ->
+               send(LOGIN_OUT, new ServerboundCustomQueryAnswerPacket(query.transactionId(), null));
          case ClientboundLoginFinishedPacket finished -> {
             // The order a real client keeps: what arrives from here on is compressed, the acknowledgement
             // goes out uncompressed, and everything sent after it is compressed
@@ -284,9 +263,9 @@ final class Bot extends ChannelInboundHandlerAdapter {
          }
       }
    }
-
+   
    // ─── Configuration ──────────────────────────────────────────────────
-
+   
    private void readConfiguration(FriendlyByteBuf buf){
       PacketType<?> type = CONFIGURATION_IDS.get(VarInt.read(buf));
       if(type == ConfigurationPacketTypes.CLIENTBOUND_SELECT_KNOWN_PACKS){
@@ -306,9 +285,9 @@ final class Bot extends ChannelInboundHandlerAdapter {
          readCommon(type, buf, CONFIGURATION_OUT);
       }
    }
-
+   
    // ─── Play ───────────────────────────────────────────────────────────
-
+   
    private void readPlay(FriendlyByteBuf buf){
       PacketType<?> type = PLAY_IDS.get(VarInt.read(buf));
       if(type == GamePacketTypes.CLIENTBOUND_PLAYER_POSITION){
@@ -330,8 +309,10 @@ final class Bot extends ChannelInboundHandlerAdapter {
          readCommon(type, buf, PLAY_OUT);
       }
    }
-
-   /** The packets that mean the same thing during configuration and play. Anything else is dropped unread. */
+   
+   /**
+    * The packets that mean the same thing during configuration and play. Anything else is dropped unread.
+    */
    @SuppressWarnings({"unchecked", "rawtypes"})
    private void readCommon(PacketType<?> type, FriendlyByteBuf buf, StreamCodec codec){
       if(type == CommonPacketTypes.CLIENTBOUND_KEEP_ALIVE){
@@ -346,9 +327,9 @@ final class Bot extends ChannelInboundHandlerAdapter {
          send(codec, new ServerboundResourcePackPacket(pack, ServerboundResourcePackPacket.Action.SUCCESSFULLY_LOADED));
       }
    }
-
+   
    // ─── Sending ────────────────────────────────────────────────────────
-
+   
    @SuppressWarnings({"unchecked", "rawtypes"})
    private void send(StreamCodec codec, Packet<?> packet){
       ChannelHandlerContext ctx = context;
@@ -357,7 +338,7 @@ final class Bot extends ChannelInboundHandlerAdapter {
       codec.encode(buf, packet);
       ctx.writeAndFlush(buf);
    }
-
+   
    private void fail(String reason){
       if(phase != Phase.CLOSED){
          failed.accept(name + ": " + reason);

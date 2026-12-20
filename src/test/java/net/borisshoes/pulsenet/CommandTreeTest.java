@@ -1,10 +1,10 @@
 package net.borisshoes.pulsenet;
 
-import net.borisshoes.pulsenet.callbacks.CommandRegisterCallback;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.CommandNode;
 import net.borisshoes.pulsenet.bench.BenchRunner;
+import net.borisshoes.pulsenet.callbacks.CommandRegisterCallback;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -19,7 +19,7 @@ import static net.minecraft.commands.Commands.literal;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CommandTreeTest {
-
+   
    @BeforeAll
    static void bootstrap(){
       SharedConstants.tryDetectVersion();
@@ -27,19 +27,19 @@ class CommandTreeTest {
       // The config command is built from the config values, so the file has to be read first
       java.util.Objects.requireNonNull(PulseNet.CONFIG);
    }
-
+   
    private static CommandDispatcher<CommandSourceStack> registered(){
       CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
       CommandRegisterCallback.registerCommands(dispatcher, null, Commands.CommandSelection.DEDICATED);
       return dispatcher;
    }
-
+   
    @Test
    void theTestsRunInDevMode(){
       // The game tests and the bench tools start their scenarios through /pulse bench
       assertTrue(PulseNet.DEV_MODE);
    }
-
+   
    @Test
    void aReleaseHasNoBenchCommand(){
       CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
@@ -50,7 +50,7 @@ class CommandTreeTest {
          assertNotNull(pulse.getChild(sub), "/pulse " + sub + " is missing");
       }
    }
-
+   
    @Test
    void registersEverySubcommandAndTheConfigCommand(){
       CommandNode<CommandSourceStack> pulse = registered().getRoot().getChild("pulse");
@@ -67,7 +67,7 @@ class CommandTreeTest {
          assertNotNull(pulse.getChild("bench").getChild(scenario).getChild("crowd"), "/pulse bench " + scenario + " crowd is missing");
       }
    }
-
+   
    @Test
    void commandTreeConvertsLikeAtServerStartup(){
       // The Commands constructor runs both conversions when the server starts, and they throw for Brigadier
@@ -76,7 +76,7 @@ class CommandTreeTest {
       assertDoesNotThrow(() -> SuggestionBox.fromFullTree(dispatcher));
       assertDoesNotThrow(() -> ParseBox.fromFullTree(dispatcher));
    }
-
+   
    @Test
    void pre264CommandPartsFailAtRegistration(){
       // Why registering the commands above is a real check: Fabric API refuses Brigadier argument types and plain

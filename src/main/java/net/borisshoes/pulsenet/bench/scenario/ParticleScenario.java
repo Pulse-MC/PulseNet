@@ -17,7 +17,7 @@ public class ParticleScenario implements Scenario {
    private static final ParticleOptions BLUE = new DustParticleOptions(0x12ccff, 0.5f);
    private static final int SPOKES = 8;
    
-   public enum When { BEFORE_TICK, IN_TICK, AFTER_TICK }
+   public enum When {BEFORE_TICK, IN_TICK, AFTER_TICK}
    
    private final String id;
    private final When when;

@@ -1,44 +1,31 @@
 package net.borisshoes.pulsenet.gametest;
 
-import net.borisshoes.pulsenet.PulseNet;
-import net.borisshoes.pulsenet.bench.BenchRunner;
+import net.borisshoes.borislib.config.ConfigValue;
 import net.borisshoes.pulsenet.PulseConfig;
+import net.borisshoes.pulsenet.PulseNet;
 import net.borisshoes.pulsenet.bench.BenchContext;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.phys.Vec3;
+import net.borisshoes.pulsenet.bench.BenchRunner;
 import net.borisshoes.pulsenet.feature.Feature;
 import net.borisshoes.pulsenet.feature.Preset;
-import net.borisshoes.pulsenet.network.probe.PacketSources;
 import net.borisshoes.pulsenet.gametest.bots.BotSwarm;
-import net.borisshoes.borislib.config.ConfigValue;
+import net.borisshoes.pulsenet.network.probe.PacketSources;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.*;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
-import net.minecraft.client.InactivityFpsLimit;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.gamerules.GameRules;
-
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Properties;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -50,10 +37,10 @@ import java.util.stream.Stream;
  * packet counts, bytes and chunk rates from it, not CPU time.
  */
 public class BenchScenariosTest implements FabricClientGameTest {
-
+   
    static final String ENABLED = "pulsenet.bench";
    private static final String OUTPUT = "pulsenet.bench.out";
-
+   
    // -Pbench=particles,holders plays only those, and -PbenchRuns=1 plays each once, for trying a change quickly
    private static final int RUNS = Integer.getInteger("pulsenet.bench.runs", 3);
    private static final String[] SCENARIOS = System.getProperty("pulsenet.bench.scenarios", "").isBlank()
@@ -89,9 +76,13 @@ public class BenchScenariosTest implements FabricClientGameTest {
    // -PbenchSources switches the probe's source tracking on, lists each scenario's senders, and checks the scenarios
    // whose sender is known. With a number, that many call stacks are read a second
    private static final String SOURCES = System.getProperty("pulsenet.bench.sources");
-   /** Which chain of senders must account for nearly all of a scenario's packets of one kind, or of every kind if none is named. */
+   
+   /**
+    * Which chain of senders must account for nearly all of a scenario's packets of one kind, or of every kind if none is named.
+    */
    private record ExpectedSource(@Nullable String packetType, String chain) {
    }
+   
    private static final Map<String, ExpectedSource> EXPECTED_SOURCES = Map.of(
          "particles", new ExpectedSource("ClientboundLevelParticlesPacket", "pulsenet > borislib > minecraft:ServerLevel"),
          "particleslate", new ExpectedSource("ClientboundLevelParticlesPacket", "pulsenet > borislib > minecraft:ServerLevel"),
@@ -103,11 +94,13 @@ public class BenchScenariosTest implements FabricClientGameTest {
    private static final List<String> POSITION_CHECKED = List.of("herd", "pen");
    // Twenty ticks a second, and the chunk scenarios have to load two views before they start
    private static final int RUN_TIMEOUT_TICKS = 20 * 240;
-
-   /** The rows worth comparing between runs: where to find each one and what to call it. */
+   
+   /**
+    * The rows worth comparing between runs: where to find each one and what to call it.
+    */
    private record Metric(String name, boolean client, String key) {
    }
-
+   
    private static final List<Metric> METRICS = List.of(
          new Metric("measured ticks", false, "scenario,measured_ticks"),
          new Metric("packets", false, "sum:packet_count"),
@@ -173,11 +166,11 @@ public class BenchScenariosTest implements FabricClientGameTest {
          new Metric("client: longest frame ms", true, "frames,max_millis"),
          new Metric("client: most ms handling packets in one frame", true, "packet_handling,max_millis_in_a_frame")
    );
-
+   
    @Override
    public void runTest(ClientGameTestContext context){
       if(!Boolean.getBoolean(ENABLED)) return;
-
+      
       Path probeFolder = FabricLoader.getInstance().getGameDir().resolve("pulsenet-probe");
       Path output = Path.of(System.getProperty(OUTPUT, "bench-results"));
       Map<String, List<Map<String, String>[]>> results = new LinkedHashMap<>();
@@ -190,7 +183,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
       }catch(IOException e){
          throw new AssertionError("could not clear " + output, e);
       }
-
+      
       Properties properties = new Properties();
       properties.setProperty("view-distance", "10");
       // The harness allows one player unless told otherwise
@@ -224,7 +217,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
          context.waitTicks(100);
          context.runOnClient(client -> client.getConnection().sendCommand("pulseclient bench allow"));
          context.waitTicks(10);
-
+         
          if(BOTS > 0){
             // The harness whitelists the test client and nobody else
             server.runCommand("whitelist off");
@@ -242,7 +235,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
             check(online == BOTS + 1, "the server has " + online + " players online, not the client and " + BOTS + " bots");
             swarm.setSwinging(SWING);
          }
-
+         
          if(PRESET != null){
             Preset preset = Preset.byId(PRESET);
             check(preset != null, PRESET + " is not a preset");
@@ -258,7 +251,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
                PacketSources.setEnabled(true);
             });
          }
-
+         
          for(String scenario : SCENARIOS){
             List<Map<String, String>[]> runs = new ArrayList<>();
             for(int run = 0; run < RUNS; run++){
@@ -270,7 +263,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
                server.runCommand("pulse bench " + scenario + (AMOUNT > 0 ? " " + AMOUNT : "") + (BOTS > 0 ? " crowd" : ""));
                boolean started = server.computeOnServer(minecraftServer -> BenchRunner.isRunning());
                check(started, "the " + scenario + " scenario did not start");
-
+               
                int waited = 0;
                PositionCheck positions = POSITION_CHECKED.contains(scenario) ? new PositionCheck() : null;
                boolean throttled = false;
@@ -305,7 +298,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
                   check(waited < RUN_TIMEOUT_TICKS, "the " + scenario + " scenario did not finish");
                }
                context.waitTicks(10);
-
+               
                List<Path> written = list(probeFolder);
                written.removeAll(before);
                Path serverCsv = only(written, scenario, false);
@@ -327,7 +320,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
          }
          check(swarm.failures().isEmpty(), "a bot dropped out during the runs: " + swarm.failures());
       }
-
+      
       String summary = summarise(results) + sourceSummary(results) + cpuSummary(profiles);
       System.out.println("PULSENET-BENCH summary\n" + summary);
       try{
@@ -338,7 +331,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
       }catch(IOException e){
          throw new AssertionError("could not write the bench results to " + output, e);
       }
-
+      
       // What a scenario sends on purpose must repeat. What the world adds around it need not
       if(RUNS > 1 && ALTERNATE.isEmpty()){
          checkRepeats(results, "particles", "particle packets", 0);
@@ -347,14 +340,15 @@ public class BenchScenariosTest implements FabricClientGameTest {
          checkRepeats(results, "particles", "bytes on the wire", 0.02);
          checkRepeats(results, "holders", "entity updates", 0.02);
          // With the mob features on, how many of the herd's velocities go out depends on when each mob was last sent one
-         if(PRESET != null && !PRESET.equalsIgnoreCase(Preset.MAX_PERFORMANCE.id())) checkRepeats(results, "entities", "entity updates", 0.02);
+         if(PRESET != null && !PRESET.equalsIgnoreCase(Preset.MAX_PERFORMANCE.id()))
+            checkRepeats(results, "entities", "entity updates", 0.02);
          checkRepeats(results, "chunks", "chunks sent", 0);
          checkRepeats(results, "chunkholders", "other packets inside chunk batches", 0.02);
       }
    }
-
+   
    // ─── Positions ──────────────────────────────────────────────────────
-
+   
    /**
     * How far the client's mobs are from where the server has them. The client is always a little
     * behind, by its interpolation and by however the two threads happen to fall, so the figure is not
@@ -365,7 +359,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
       private double worst;
       private long samples;
       private long missing;
-
+      
       void sample(ClientGameTestContext context, TestServerContext server){
          Map<Integer, Vec3> onServer = server.computeOnServer(minecraftServer -> {
             Map<Integer, Vec3> found = new HashMap<>();
@@ -398,7 +392,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
             samples++;
          });
       }
-
+      
       void addTo(Map<String, String> clientCsv){
          clientCsv.put("mob_positions,samples", String.valueOf(samples));
          clientCsv.put("mob_positions,not_on_client", String.valueOf(missing));
@@ -406,10 +400,12 @@ public class BenchScenariosTest implements FabricClientGameTest {
          clientCsv.put("mob_positions,most_blocks_off", String.format(Locale.ROOT, "%.4f", worst));
       }
    }
-
+   
    // ─── Sources ────────────────────────────────────────────────────────
-
-   /** Each scenario's senders in its first run, and a check of the ones that are known in advance. */
+   
+   /**
+    * Each scenario's senders in its first run, and a check of the ones that are known in advance.
+    */
    private static String sourceSummary(Map<String, List<Map<String, String>[]>> results){
       if(SOURCES == null) return "";
       StringBuilder out = new StringBuilder();
@@ -437,7 +433,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
                   .append(String.format(Locale.ROOT, "%.1f%%", seen > 0 ? packets / seen * 100 : 0)).append(" | ").append(format(bytes / 1024)).append(" |\n");
          }
          out.append("\nEstimated ").append(format(estimated / 1024)).append(" KB against ").append(format(realBytes / 1024)).append(" KB encoded.\n");
-
+         
          ExpectedSource expected = EXPECTED_SOURCES.get(scenario.getKey());
          // A crowd adds senders of its own (every bot's arm swings), so "all of this scenario's packets" only holds without one
          if(expected != null && (expected.packetType() != null || BOTS == 0)){
@@ -449,10 +445,12 @@ public class BenchScenariosTest implements FabricClientGameTest {
                fromExpected = number(csv, "source_packets," + expected.chain());
             }else{
                for(Map.Entry<String, String> row : csv.entrySet()){
-                  if(!row.getKey().startsWith("source_type_packets,") || !row.getKey().endsWith(" | " + expected.packetType())) continue;
+                  if(!row.getKey().startsWith("source_type_packets,") || !row.getKey().endsWith(" | " + expected.packetType()))
+                     continue;
                   double packets = Double.parseDouble(row.getValue());
                   ofType += packets;
-                  if(row.getKey().equals("source_type_packets," + expected.chain() + " | " + expected.packetType())) fromExpected += packets;
+                  if(row.getKey().equals("source_type_packets," + expected.chain() + " | " + expected.packetType()))
+                     fromExpected += packets;
                }
             }
             out.append(String.format(Locale.ROOT, "%.1f%%", ofType > 0 ? fromExpected / ofType * 100 : 0)).append(" of its ").append(what)
@@ -463,18 +461,19 @@ public class BenchScenariosTest implements FabricClientGameTest {
       }
       return out.toString();
    }
-
+   
    private static double number(Map<String, String> csv, String key){
       String value = csv.get(key);
       return value == null ? 0 : Double.parseDouble(value);
    }
-
+   
    // ─── Summary ────────────────────────────────────────────────────────
-
+   
    private static String summarise(Map<String, List<Map<String, String>[]>> results){
       StringBuilder out = new StringBuilder();
       out.append("# PulseNet bench: ").append(RUNS).append(" runs of each scenario\n\n");
-      if(!ALTERNATE.isEmpty()) out.append("Runs marked off and on switch ").append(String.join(" and ", ALTERNATE)).append(". ");
+      if(!ALTERNATE.isEmpty())
+         out.append("Runs marked off and on switch ").append(String.join(" and ", ALTERNATE)).append(". ");
       out.append("Preset: ").append(PRESET != null ? PRESET : "maxPerformance, as a new install").append(". ");
       if(!OFF.isEmpty()) out.append("Off throughout: ").append(String.join(", ", OFF)).append(". ");
       out.append("\n\n");
@@ -498,8 +497,10 @@ public class BenchScenariosTest implements FabricClientGameTest {
       }
       return out.toString();
    }
-
-   /** The world a session is played in, either kind, as something to run commands on and to close. */
+   
+   /**
+    * The world a session is played in, either kind, as something to run commands on and to close.
+    */
    private record World(TestServerContext server, Runnable closer) implements AutoCloseable {
       static World open(TestWorldBuilder builder, Properties properties){
          if(SINGLEPLAYER){
@@ -514,13 +515,13 @@ public class BenchScenariosTest implements FabricClientGameTest {
             dedicated.close();
          });
       }
-
+      
       @Override
       public void close(){
          closer.run();
       }
    }
-
+   
    private static String cpuSummary(Map<String, List<CpuProfile.Result>> profiles){
       if(profiles.isEmpty()) return "";
       StringBuilder out = new StringBuilder();
@@ -552,12 +553,12 @@ public class BenchScenariosTest implements FabricClientGameTest {
       });
       return out.toString();
    }
-
+   
    private static String runLabel(int run){
       if(ALTERNATE.isEmpty()) return String.valueOf(run + 1);
       return (run + 1) + (run % 2 == 0 ? " (off)" : " (on)");
    }
-
+   
    @SuppressWarnings({"unchecked", "rawtypes"})
    private static void setFeatures(List<String> ids, Feature.Mode mode){
       for(String id : ids){
@@ -571,12 +572,14 @@ public class BenchScenariosTest implements FabricClientGameTest {
          check(found, id + " is not a setting");
       }
    }
-
+   
    private static String millis(double value){
       return String.format(Locale.ROOT, "%.0f", value);
    }
-
-   /** One value per run, or null if no run has the row or every run has zero. */
+   
+   /**
+    * One value per run, or null if no run has the row or every run has zero.
+    */
    private static double[] values(List<Map<String, String>[]> runs, Metric metric){
       double[] values = new double[runs.size()];
       boolean any = false;
@@ -589,7 +592,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
       }
       return any ? values : null;
    }
-
+   
    private static Double lookUp(Map<String, String> csv, String key){
       if(key.startsWith("sum:") || key.startsWith("average:")){
          String prefix = key.substring(key.indexOf(':') + 1);
@@ -612,7 +615,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
       double number = Double.parseDouble(value);
       return Double.isNaN(number) ? null : number;
    }
-
+   
    private static double spread(double[] values){
       double min = Double.MAX_VALUE;
       double max = -Double.MAX_VALUE;
@@ -625,11 +628,11 @@ public class BenchScenariosTest implements FabricClientGameTest {
       double mean = total / values.length;
       return mean == 0 ? 0 : (max - min) / mean;
    }
-
+   
    private static String format(double value){
       return value == Math.rint(value) ? String.format(Locale.ROOT, "%.0f", value) : String.format(Locale.ROOT, "%.3f", value);
    }
-
+   
    private static void checkRepeats(Map<String, List<Map<String, String>[]>> results, String scenario, String metricName, double allowedSpread){
       if(!results.containsKey(scenario)) return;
       Metric metric = METRICS.stream().filter(candidate -> candidate.name().equals(metricName)).findFirst().orElseThrow();
@@ -638,9 +641,9 @@ public class BenchScenariosTest implements FabricClientGameTest {
       check(spread(values) <= allowedSpread, scenario + " should repeat its " + metricName + " to within " + allowedSpread * 100
             + "%, but the runs gave " + java.util.Arrays.toString(values));
    }
-
+   
    // ─── Files ──────────────────────────────────────────────────────────
-
+   
    private static List<Path> list(Path folder){
       if(!Files.isDirectory(folder)) return new ArrayList<>();
       try(Stream<Path> files = Files.list(folder)){
@@ -649,7 +652,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
          throw new AssertionError("could not list " + folder, e);
       }
    }
-
+   
    private static Path only(List<Path> files, String scenario, boolean client){
       List<Path> found = files.stream().filter(file -> {
          String name = file.getFileName().toString();
@@ -658,8 +661,10 @@ public class BenchScenariosTest implements FabricClientGameTest {
       check(found.size() == 1, "expected one new " + (client ? "client" : "server") + " result for " + scenario + ", found " + found);
       return found.getFirst();
    }
-
-   /** The file as {@code "section,name" -> value}. */
+   
+   /**
+    * The file as {@code "section,name" -> value}.
+    */
    private static Map<String, String> readCsv(Path path){
       Map<String, String> rows = new HashMap<>();
       try{
@@ -672,7 +677,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
       }
       return rows;
    }
-
+   
    private static void check(boolean condition, String message){
       if(!condition){
          throw new AssertionError(message);

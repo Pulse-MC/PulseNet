@@ -20,7 +20,7 @@ import java.util.List;
 
 public class StressScenario implements Scenario {
    
-   public enum Mode { BORISLIB, PLAIN, BUNDLED }
+   public enum Mode {BORISLIB, PLAIN, BUNDLED}
    
    private static final int BUNDLE_LIMIT = 4000;
    private static final int[] SPHERE_POINTS = {2000, 1500, 1000};

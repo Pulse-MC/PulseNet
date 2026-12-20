@@ -1,20 +1,12 @@
 package net.borisshoes.pulsenet.gametest;
 
 import jdk.jfr.Recording;
-import jdk.jfr.consumer.RecordedEvent;
-import jdk.jfr.consumer.RecordedFrame;
-import jdk.jfr.consumer.RecordedStackTrace;
-import jdk.jfr.consumer.RecordedThread;
-import jdk.jfr.consumer.RecordingFile;
+import jdk.jfr.consumer.*;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Samples every thread's stack with the JDK's own flight recorder and sorts the samples from the
@@ -29,31 +21,36 @@ import java.util.Set;
  * and outwards. It says where time went, not how many times something ran.
  */
 final class CpuProfile {
-
-   /** Milliseconds of work by category. Server and client share the network threads' names, so those are split by direction. */
-   record Result(Map<String, Double> serverThread, Map<String, Double> sending, double receivingMillis, double javaPeriodMillis, double nativePeriodMillis) {
+   
+   /**
+    * Milliseconds of work by category. Server and client share the network threads' names, so those are split by direction.
+    */
+   record Result(Map<String, Double> serverThread, Map<String, Double> sending, double receivingMillis,
+                 double javaPeriodMillis, double nativePeriodMillis) {
       double serverMillis(){
          return serverThread.values().stream().mapToDouble(Double::doubleValue).sum();
       }
-
+      
       double sendingMillis(){
          return sending.values().stream().mapToDouble(Double::doubleValue).sum();
       }
    }
-
+   
    static final List<String> SERVER_CATEGORIES = List.of("probe", "handing to the network thread", "rest of the send call", "everything else");
    static final List<String> SENDING_CATEGORIES = List.of("probe", "socket write", "compression", "encoding", "rest of the pipeline");
-
+   
    private static final String SPINNER = "PulseNet profile calibration";
    // Where a thread sits while it has nothing to do
    private static final Set<String> IDLE = Set.of("park", "wait", "wait0", "poll", "poll0", "sleep", "sleep0", "sleepNanos0", "select", "doSelect", "yield", "yield0");
-
-   /** A recording in progress. */
+   
+   /**
+    * A recording in progress.
+    */
    static final class Session {
       private final Recording recording = new Recording();
       private final long startNanos = System.nanoTime();
       private volatile boolean spinning = true;
-
+      
       private Session(){
          recording.enable("jdk.ExecutionSample").withPeriod(Duration.ofMillis(1));
          recording.enable("jdk.NativeMethodSample").withPeriod(Duration.ofMillis(1));
@@ -68,7 +65,7 @@ final class CpuProfile {
          recording.start();
          spinner.start();
       }
-
+      
       Result finish(Path file){
          double elapsedMillis = (System.nanoTime() - startNanos) / 1.0e6;
          spinning = false;
@@ -81,17 +78,17 @@ final class CpuProfile {
          }
       }
    }
-
+   
    private CpuProfile(){
    }
-
+   
    static Session start(){
       return new Session();
    }
-
+   
    private static Result read(Path file, double elapsedMillis) throws IOException{
       List<RecordedEvent> events = RecordingFile.readAllEvents(file);
-
+      
       // How far apart the samples really were
       int spinnerSamples = 0;
       Map<String, Integer> nativeSamplesByThread = new HashMap<>();
@@ -102,12 +99,13 @@ final class CpuProfile {
          RecordedThread thread = event.getThread("sampledThread");
          if(thread == null) continue;
          if(type.equals("jdk.ExecutionSample") && SPINNER.equals(thread.getJavaName())) spinnerSamples++;
-         if(type.equals("jdk.NativeMethodSample")) nativeSamplesByThread.merge(String.valueOf(thread.getJavaName()), 1, Integer::sum);
+         if(type.equals("jdk.NativeMethodSample"))
+            nativeSamplesByThread.merge(String.valueOf(thread.getJavaName()), 1, Integer::sum);
       }
       int mostNative = nativeSamplesByThread.values().stream().mapToInt(Integer::intValue).max().orElse(0);
       double javaPeriod = spinnerSamples == 0 ? Double.NaN : elapsedMillis / spinnerSamples;
       double nativePeriod = mostNative == 0 ? Double.NaN : elapsedMillis / mostNative;
-
+      
       Map<String, Double> server = counters(SERVER_CATEGORIES);
       Map<String, Double> sending = counters(SENDING_CATEGORIES);
       double receiving = 0;
@@ -122,7 +120,7 @@ final class CpuProfile {
          List<RecordedFrame> frames = stack.getFrames();
          if(isIdle(frames.getFirst().getMethod().getName())) continue;
          double millis = java ? javaPeriod : nativePeriod;
-
+         
          if(name.equals("Server thread")){
             server.merge(serverCategory(frames), millis, Double::sum);
          }else if(name.startsWith("Netty ")){
@@ -136,7 +134,7 @@ final class CpuProfile {
       }
       return new Result(server, sending, receiving, javaPeriod, nativePeriod);
    }
-
+   
    private static String serverCategory(List<RecordedFrame> frames){
       boolean sending = false;
       for(RecordedFrame frame : frames){
@@ -149,13 +147,16 @@ final class CpuProfile {
       for(RecordedFrame frame : frames){
          String owner = frame.getMethod().getType().getName();
          if(isProbe(owner, frame.getMethod().getName())) return "probe";
-         if(owner.startsWith("io.netty.") || owner.startsWith("sun.nio.") || owner.startsWith("java.nio.")) return "handing to the network thread";
+         if(owner.startsWith("io.netty.") || owner.startsWith("sun.nio.") || owner.startsWith("java.nio."))
+            return "handing to the network thread";
          if(isSendCall(owner)) break;
       }
       return "rest of the send call";
    }
-
-   /** Null for a sample of the receiving side, which in this JVM is the client. */
+   
+   /**
+    * Null for a sample of the receiving side, which in this JVM is the client.
+    */
    private static String networkCategory(List<RecordedFrame> frames){
       // Decide the direction first, from the outermost pipeline call on the stack
       boolean inbound = false;
@@ -167,10 +168,11 @@ final class CpuProfile {
             inbound = true;
             break;
          }
-         if(method.startsWith("write") || method.startsWith("flush") || method.startsWith("invokeWrite") || method.startsWith("invokeFlush")) break;
+         if(method.startsWith("write") || method.startsWith("flush") || method.startsWith("invokeWrite") || method.startsWith("invokeFlush"))
+            break;
       }
       if(inbound) return null;
-
+      
       // The probe's handlers sit in the pipeline, so everything further down it runs "inside" them. That is
       // the pipeline's time, not the probe's: once a sample has passed through Netty's own handler plumbing
       // on the way out from where the thread was, a probe frame further out no longer claims it
@@ -185,33 +187,36 @@ final class CpuProfile {
          if(isSocketWrite(owner, method)) return "socket write";
          if(owner.startsWith("io.netty.channel.")) pastPlumbing = true;
          // Krypton compresses with its own native library
-         if(owner.startsWith("java.util.zip.") || owner.equals("net.minecraft.network.CompressionEncoder") || owner.contains("compress")) return "compression";
+         if(owner.startsWith("java.util.zip.") || owner.equals("net.minecraft.network.CompressionEncoder") || owner.contains("compress"))
+            return "compression";
          if(owner.equals("net.minecraft.network.PacketEncoder") || owner.startsWith("net.minecraft.network.protocol.") || owner.startsWith("net.minecraft.network.codec.")){
             return "encoding";
          }
       }
       return "rest of the pipeline";
    }
-
+   
    private static boolean isIdle(String topMethod){
       // epollWait and its variants are where a Linux network thread waits
       return IDLE.contains(topMethod) || topMethod.startsWith("epollWait") || topMethod.startsWith("epollBusyWait");
    }
-
-   /** NIO writes through the JDK's socket classes, and the epoll transport through Netty's own native ones. */
+   
+   /**
+    * NIO writes through the JDK's socket classes, and the epoll transport through Netty's own native ones.
+    */
    private static boolean isSocketWrite(String owner, String method){
       boolean writes = method.startsWith("write") || method.startsWith("send");
       return writes && (owner.startsWith("sun.nio.ch.") || owner.startsWith("io.netty.channel.unix.") || owner.startsWith("io.netty.channel.epoll.Native"));
    }
-
+   
    private static boolean isSendCall(String owner){
       return owner.equals("net.minecraft.server.network.ServerCommonPacketListenerImpl") || owner.equals("net.minecraft.network.Connection");
    }
-
+   
    private static boolean isProbe(String owner, String method){
       return owner.startsWith("net.borisshoes.pulsenet.") || method.contains("pulsenet$");
    }
-
+   
    private static Map<String, Double> counters(List<String> categories){
       Map<String, Double> counters = new LinkedHashMap<>();
       categories.forEach(category -> counters.put(category, 0.0));

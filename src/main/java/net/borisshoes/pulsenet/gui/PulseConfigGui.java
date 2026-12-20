@@ -28,9 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import static net.borisshoes.pulsenet.PulseNet.CONFIG;
-import static net.borisshoes.pulsenet.PulseNet.MOD_ID;
-import static net.borisshoes.pulsenet.PulseNet.pulseId;
+import static net.borisshoes.pulsenet.PulseNet.*;
 
 public class PulseConfigGui extends SimpleGui {
    

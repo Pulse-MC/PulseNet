@@ -13,11 +13,13 @@ import java.nio.file.Path;
  * Running the task again has always worked.
  */
 final class ServerStart {
-
+   
    private ServerStart(){
    }
-
-   /** Fails straight away, saying what was found, if the server is about to refuse to start. */
+   
+   /**
+    * Fails straight away, saying what was found, if the server is about to refuse to start.
+    */
    static void checkEula(){
       Path eula = Path.of("eula.txt");
       String found = "missing";

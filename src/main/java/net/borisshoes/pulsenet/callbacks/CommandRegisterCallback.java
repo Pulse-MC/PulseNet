@@ -17,14 +17,10 @@ import net.minecraft.server.permissions.PermissionLevel;
 
 import java.util.function.Predicate;
 
-import static net.borisshoes.pulsenet.PulseNet.CONFIG;
-import static net.borisshoes.pulsenet.PulseNet.DEV_MODE;
-import static net.borisshoes.pulsenet.PulseNet.pulseId;
+import static net.borisshoes.pulsenet.PulseNet.*;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
-import static net.minecraft.commands.arguments.StringArgument.getString;
-import static net.minecraft.commands.arguments.StringArgument.greedyString;
-import static net.minecraft.commands.arguments.StringArgument.word;
+import static net.minecraft.commands.arguments.StringArgument.*;
 
 public class CommandRegisterCallback {
    

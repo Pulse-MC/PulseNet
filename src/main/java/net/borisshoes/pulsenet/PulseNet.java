@@ -1,12 +1,7 @@
 package net.borisshoes.pulsenet;
 
 import net.borisshoes.borislib.config.ConfigManager;
-import net.borisshoes.pulsenet.callbacks.CommandRegisterCallback;
-import net.borisshoes.pulsenet.callbacks.ServerStartedCallback;
-import net.borisshoes.pulsenet.callbacks.ServerStartingCallback;
-import net.borisshoes.pulsenet.callbacks.ServerStoppingCallback;
-import net.borisshoes.pulsenet.callbacks.TickCallback;
-import net.borisshoes.pulsenet.callbacks.WorldTickCallback;
+import net.borisshoes.pulsenet.callbacks.*;
 import net.borisshoes.pulsenet.feature.Feature;
 import net.borisshoes.pulsenet.feature.Features;
 import net.borisshoes.pulsenet.network.probe.PacketSources;

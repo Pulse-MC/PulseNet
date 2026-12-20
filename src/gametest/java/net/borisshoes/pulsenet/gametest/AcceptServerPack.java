@@ -14,7 +14,7 @@ import java.lang.reflect.Field;
  * "yes" for it.
  */
 public class AcceptServerPack implements ClientModInitializer {
-
+   
    @Override
    public void onInitializeClient(){
       ClientTickEvents.END_CLIENT_TICK.register(client -> {

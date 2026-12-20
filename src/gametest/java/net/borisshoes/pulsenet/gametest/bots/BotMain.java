@@ -11,19 +11,19 @@ import net.minecraft.server.Bootstrap;
  * Arguments: host, port, how many bots, and the most seconds to stay.
  */
 public final class BotMain {
-
+   
    private BotMain(){
    }
-
+   
    public static void main(String[] args) throws InterruptedException{
       String host = args.length > 0 ? args[0] : "127.0.0.1";
       int port = args.length > 1 ? Integer.parseInt(args[1]) : 25565;
       int count = args.length > 2 ? Integer.parseInt(args[2]) : 21;
       int seconds = args.length > 3 ? Integer.parseInt(args[3]) : 300;
-
+      
       SharedConstants.tryDetectVersion();
       Bootstrap.bootStrap();
-
+      
       long deadline = System.nanoTime() + seconds * 1_000_000_000L;
       try(BotSwarm swarm = new BotSwarm()){
          // The first to join is the one the server plays its scenario around, so it goes in alone, and with the

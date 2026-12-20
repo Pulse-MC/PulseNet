@@ -12,16 +12,7 @@ import net.borisshoes.pulsenet.gui.PulseConfigGui;
 import net.borisshoes.pulsenet.mixins.PlayerChunkSenderAccessor;
 import net.borisshoes.pulsenet.network.ClientReports;
 import net.borisshoes.pulsenet.network.NetworkThreads;
-import net.borisshoes.pulsenet.network.probe.ConnectionProbe;
-import net.borisshoes.pulsenet.network.probe.ContainerStats;
-import net.borisshoes.pulsenet.network.probe.HoldStats;
-import net.borisshoes.pulsenet.network.probe.MobVelocityStats;
-import net.borisshoes.pulsenet.network.probe.PacketProbe;
-import net.borisshoes.pulsenet.network.probe.PacketSources;
-import net.borisshoes.pulsenet.network.probe.ParticleStats;
-import net.borisshoes.pulsenet.network.probe.ProbeSnapshot;
-import net.borisshoes.pulsenet.network.probe.SourceReport;
-import net.borisshoes.pulsenet.network.probe.TickStats;
+import net.borisshoes.pulsenet.network.probe.*;
 import net.borisshoes.pulsenet.utils.ProbeUtils;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -35,7 +26,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import static net.borisshoes.pulsenet.PulseNet.CONFIG;
-import static net.minecraft.commands.Commands.literal;
 
 public class PulseNetCommands {
    
@@ -349,7 +339,8 @@ public class PulseNetCommands {
    public static int dumpProbe(CommandContext<CommandSourceStack> ctx, String label){
       CommandSourceStack source = ctx.getSource();
       int asked = ProbeUtils.write(source.getServer(), label, Map.of(),
-            message -> source.sendSuccess(() -> message, false), source::sendFailure, () -> {});
+            message -> source.sendSuccess(() -> message, false), source::sendFailure, () -> {
+            });
       return asked < 0 ? 0 : 1;
    }
    

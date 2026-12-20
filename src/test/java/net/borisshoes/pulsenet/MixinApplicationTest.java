@@ -18,14 +18,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * also means a hook that no longer matches would otherwise go missing without a word.
  */
 class MixinApplicationTest {
-
+   
    private static void assertMixedIn(String className) throws ClassNotFoundException{
       // Loading without initialising is enough to run the class through Mixin
       Class<?> target = Class.forName(className, false, MixinApplicationTest.class.getClassLoader());
       boolean found = Arrays.stream(target.getDeclaredMethods()).map(Method::getName).anyMatch(name -> name.contains("pulsenet$"));
       assertTrue(found, "nothing from PulseNet was mixed into " + className);
    }
-
+   
    @TestFactory
    Stream<DynamicTest> commonMixinsApply(){
       return Stream.of(
@@ -42,7 +42,7 @@ class MixinApplicationTest {
             "net.minecraft.server.network.ServerGamePacketListenerImpl"
       ).map(className -> DynamicTest.dynamicTest(className, () -> assertMixedIn(className)));
    }
-
+   
    @TestFactory
    Stream<DynamicTest> clientMixinsApply(){
       Assumptions.assumeTrue(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT, "client mixins only apply on a client");

@@ -8,15 +8,16 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType;
 
 import java.util.ArrayList;
 import java.util.List;
 
 // Written with vanilla's particle codec, so per-player rewrites at encode time (Polymer) still apply
 public record ParticleRunPayload(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow,
-                                 float xDist, float yDist, float zDist, float xMaxSpeed, float yMaxSpeed, float zMaxSpeed,
+                                 float xDist, float yDist, float zDist, float xMaxSpeed, float yMaxSpeed,
+                                 float zMaxSpeed,
                                  int count, RandomizationType randomization,
                                  double x, double y, double z, short[] offsets) implements CustomPacketPayload {
    

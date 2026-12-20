@@ -4,7 +4,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class ParticleStats {
    
-   public record Totals(long droppedForSetting, long rewrittenForSetting, long particlesSpared, long shedForBacklog, long runsSent, long packetsInRuns) {
+   public record Totals(long droppedForSetting, long rewrittenForSetting, long particlesSpared, long shedForBacklog,
+                        long runsSent, long packetsInRuns) {
    }
    
    private static final AtomicLong DROPPED = new AtomicLong();

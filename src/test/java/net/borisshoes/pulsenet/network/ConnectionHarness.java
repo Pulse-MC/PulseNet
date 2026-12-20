@@ -1,9 +1,5 @@
 package net.borisshoes.pulsenet.network;
 
-import net.borisshoes.pulsenet.accessors.ConnectionAccessor;
-import net.borisshoes.pulsenet.PulseNet;
-import net.borisshoes.pulsenet.PulseConfig;
-import net.borisshoes.pulsenet.network.probe.ConnectionProbe;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
@@ -11,6 +7,10 @@ import io.netty.channel.DefaultEventLoopGroup;
 import io.netty.channel.local.LocalChannel;
 import net.borisshoes.borislib.config.ConfigValue;
 import net.borisshoes.borislib.config.IConfigSetting;
+import net.borisshoes.pulsenet.PulseConfig;
+import net.borisshoes.pulsenet.PulseNet;
+import net.borisshoes.pulsenet.accessors.ConnectionAccessor;
+import net.borisshoes.pulsenet.network.probe.ConnectionProbe;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.Connection;
@@ -40,16 +40,16 @@ import java.util.concurrent.ExecutionException;
  * allocated without running their constructors and only the fields the send path reads are set.
  */
 final class ConnectionHarness implements AutoCloseable {
-
+   
    private static final Unsafe UNSAFE = loadUnsafe();
-
+   
    private final DefaultEventLoopGroup group = new DefaultEventLoopGroup(1);
    private final LocalChannel channel = new LocalChannel();
    private final Capture capture = new Capture();
-
+   
    final Connection connection = new Connection(PacketFlow.SERVERBOUND);
    final ServerGamePacketListenerImpl listener;
-
+   
    ConnectionHarness() throws Exception{
       bootstrap();
       group.register(channel).sync();
@@ -58,49 +58,58 @@ final class ConnectionHarness implements AutoCloseable {
          channel.pipeline().fireChannelActive();
          channel.pipeline().addFirst("capture", capture);
       }).get();
-
+      
       MinecraftServer server = allocate(DedicatedServer.class);
       setField(MinecraftServer.class, server, "serverThread", Thread.currentThread());
-
+      
       listener = allocate(ServerGamePacketListenerImpl.class);
       setField(ServerCommonPacketListenerImpl.class, listener, "server", server);
       setField(ServerCommonPacketListenerImpl.class, listener, "connection", connection);
       setField(Connection.class, connection, "packetListener", listener);
    }
-
-   /** Waits for everything already handed to the event loop to finish. */
+   
+   /**
+    * Waits for everything already handed to the event loop to finish.
+    */
    void sync() throws ExecutionException, InterruptedException{
-      channel.eventLoop().submit(() -> {}).get();
+      channel.eventLoop().submit(() -> {
+      }).get();
    }
-
-   /** The packets of each flush that carried data, in the order they were flushed. */
+   
+   /**
+    * The packets of each flush that carried data, in the order they were flushed.
+    */
    List<List<Packet<?>>> flushes() throws ExecutionException, InterruptedException{
       sync();
       return List.copyOf(capture.flushes);
    }
-
-   /** Every flushed packet in wire order. */
+   
+   /**
+    * Every flushed packet in wire order.
+    */
    List<Packet<?>> flushedPackets() throws ExecutionException, InterruptedException{
       return flushes().stream().<Packet<?>>flatMap(List::stream).toList();
    }
-
-   /** Packets written to the channel that no flush has sent yet. */
+   
+   /**
+    * Packets written to the channel that no flush has sent yet.
+    */
    List<Packet<?>> unflushedPackets() throws ExecutionException, InterruptedException{
       sync();
       return List.copyOf(capture.pending);
    }
-
+   
    ConnectionProbe probe(){
       return ((ConnectionAccessor) connection).pulsenet$getProbe();
    }
-
+   
    @Override
    public void close(){
       group.shutdownGracefully();
    }
-
+   
    // ─── Config ─────────────────────────────────────────────────────────
-
+   
    @SuppressWarnings({"unchecked", "rawtypes"})
    static void setConfig(IConfigSetting<?> setting, Object value){
       for(ConfigValue configValue : PulseNet.CONFIG.values){
@@ -109,22 +118,24 @@ final class ConnectionHarness implements AutoCloseable {
          }
       }
    }
-
-   /** Puts every setting back to its default, ignoring any file left by an earlier run. */
+   
+   /**
+    * Puts every setting back to its default, ignoring any file left by an earlier run.
+    */
    static void resetConfig() throws IOException{
       bootstrap();
       Files.deleteIfExists(FabricLoader.getInstance().getConfigDir().resolve(PulseConfig.CONFIG_NAME));
       PulseNet.CONFIG.read();
    }
-
+   
    private static synchronized void bootstrap(){
       SharedConstants.tryDetectVersion();
       Bootstrap.bootStrap();
       java.util.Objects.requireNonNull(PulseNet.CONFIG);
    }
-
+   
    // ─── Reflection helpers ─────────────────────────────────────────────
-
+   
    @SuppressWarnings("unchecked")
    static <T> T allocate(Class<T> type){
       try{
@@ -133,13 +144,13 @@ final class ConnectionHarness implements AutoCloseable {
          throw new IllegalStateException(e);
       }
    }
-
+   
    private static void setField(Class<?> owner, Object target, String name, Object value) throws ReflectiveOperationException{
       Field field = owner.getDeclaredField(name);
       field.setAccessible(true);
       field.set(target, value);
    }
-
+   
    private static Unsafe loadUnsafe(){
       try{
          Field field = Unsafe.class.getDeclaredField("theUnsafe");
@@ -149,18 +160,20 @@ final class ConnectionHarness implements AutoCloseable {
          throw new IllegalStateException(e);
       }
    }
-
-   /** Stands in for the socket: records what is written and which flush sent it. */
+   
+   /**
+    * Stands in for the socket: records what is written and which flush sent it.
+    */
    private static final class Capture extends ChannelDuplexHandler {
       final List<Packet<?>> pending = new CopyOnWriteArrayList<>();
       final List<List<Packet<?>>> flushes = new CopyOnWriteArrayList<>();
-
+      
       @Override
       public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise){
          pending.add((Packet<?>) msg);
          promise.trySuccess();
       }
-
+      
       @Override
       public void flush(ChannelHandlerContext ctx){
          if(pending.isEmpty()) return;

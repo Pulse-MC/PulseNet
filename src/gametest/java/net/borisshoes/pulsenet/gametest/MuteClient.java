@@ -13,7 +13,7 @@ import net.minecraft.sounds.SoundSource;
  * own default options between tests.
  */
 public class MuteClient implements ClientModInitializer {
-
+   
    @Override
    public void onInitializeClient(){
       ClientTickEvents.END_CLIENT_TICK.register(client -> {

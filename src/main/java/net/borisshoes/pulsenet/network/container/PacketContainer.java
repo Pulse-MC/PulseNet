@@ -82,7 +82,8 @@ public class PacketContainer {
    public static boolean installEncoder(Channel channel, int threshold){
       ChannelPipeline pipeline = channel.pipeline();
       // Without compression there is nothing to gain from gathering
-      if(threshold <= 0 || pipeline.get(ENCODER_NAME) != null || !onlyKnownBetween(pipeline, "prepender", "encoder", List.of("compress"))) return false;
+      if(threshold <= 0 || pipeline.get(ENCODER_NAME) != null || !onlyKnownBetween(pipeline, "prepender", "encoder", List.of("compress")))
+         return false;
       pipeline.addBefore("encoder", ENCODER_NAME, new ContainerEncoder(threshold));
       return true;
    }

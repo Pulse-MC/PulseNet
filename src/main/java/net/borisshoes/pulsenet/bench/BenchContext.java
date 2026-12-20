@@ -13,11 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class BenchContext {
    
@@ -37,7 +33,8 @@ public class BenchContext {
    private final List<ChunkPos> forcedChunks = new ArrayList<>();
    private final Map<String, String> notes = new LinkedHashMap<>();
    
-   private record Home(ServerPlayer player, ServerLevel level, Vec3 position, float yaw, float pitch, GameType gameMode) {
+   private record Home(ServerPlayer player, ServerLevel level, Vec3 position, float yaw, float pitch,
+                       GameType gameMode) {
       static Home of(ServerPlayer player){
          return new Home(player, player.level(), player.position(), player.getYRot(), player.getXRot(), player.gameMode.getGameModeForPlayer());
       }
