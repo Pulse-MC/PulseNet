@@ -42,6 +42,7 @@ PulseNet is a network performance mod for Fabric servers, built for servers with
 - [Support and Contributing](#support-and-contributing)
 - [Support My Work](#support-my-work)
 - [Try My Other Mods!](#try-my-other-mods)
+- [AI Disclaimer](#ai-disclaimer)
 - [Credits](#credits)
 - [License](#license)
 
@@ -297,8 +298,11 @@ All server-side Fabric mods — no client installation required.
 | <img src="https://cdn.modrinth.com/data/WdlqG9Gd/a401b9bf08c33d85c907025d6689c657b5168508_96.webp" alt="Limited AFK" width="64"> | **Limited AFK** | AFK detection and management with configurable kick thresholds for servers. | [![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white)](https://github.com/borisshoes/LimitedAFK/) [![Modrinth](https://img.shields.io/badge/Modrinth-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/mod/limited-afk) [![CurseForge](https://img.shields.io/badge/CurseForge-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/limited-afk) |
 | <img src="https://cdn.modrinth.com/data/klpvLefw/97afbda2e56c3f14e04d0f9e0e1fe99db6bd2f27_96.webp" alt="Links in Chat" width="64"> | **Links in Chat** | Makes URLs posted in chat clickable. | [![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white)](https://github.com/borisshoes/fabric-linksinchat/) [![Modrinth](https://img.shields.io/badge/Modrinth-00AF5C?logo=modrinth&logoColor=white)](https://modrinth.com/mod/links-in-chat) [![CurseForge](https://img.shields.io/badge/CurseForge-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/links-in-chat) |
 
+## AI Disclaimer
+Unlike my other mods, AI was used in the research and development of these optimizations. You can trust that this mod is being held to the same high standards I have for all my published projects as far as quality and security go.
+
 ## Credits
-PulseNet began as a Fabric port of Pulse, a Paper fork by the PulseMC team (Tizis and justc2t). BorisShoes now maintains the whole project.
+PulseNet began as a Fabric port of Pulse, a Paper fork by the PulseMC team (Tizis and justc2t). I (BorisShoes) now maintain the whole project.
 
 ## License
 PulseNet is licensed under the [Open Software License 3.0](LICENSE).

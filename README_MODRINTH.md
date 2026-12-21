@@ -101,8 +101,11 @@ Questions go to the [Discord](https://discord.gg/dTKPeNEg6r), and bug reports an
 ## Support My Work
 PulseNet and all of my other mods are free and will stay that way. I make them in my spare time, so if they have been useful to you or your server and you would like to help keep development going, you can chip in at [borisshoes.net/donate](https://borisshoes.net/donate). Supporters get access to special skins in [Arcana Novum](https://modrinth.com/mod/arcana-novum), along with a special role and channel on the [Discord](https://discord.gg/dTKPeNEg6r). Every bit is always appreciated.
 
+### AI Disclaimer
+Unlike my other mods, AI was used in the research and development of these optimizations. You can trust that this mod is being held to the same high standards I have for all my published projects as far as quality and security go.
+
 ### Credits
-PulseNet began as a Fabric port of Pulse, a Paper fork by the PulseMC team (Tizis and justc2t). BorisShoes now maintains the whole project.
+PulseNet began as a Fabric port of Pulse, a Paper fork by the PulseMC team (Tizis and justc2t). I (BorisShoes) now maintain the whole project.
 
 ### License Notice
 By using this project in any form, you hereby give your "express assent" for the terms of the license of this project, and acknowledge that I, BorisShoes, have fulfilled my obligation under the license to "make a reasonable effort under the circumstances to obtain the express assent of recipients to the terms of this License."
