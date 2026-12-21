@@ -51,7 +51,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
       deleteOldResults(folder);
       
       ServerStart.checkEula();
-      try(TestDedicatedServerContext server = context.worldBuilder().createServer();
+      try(TestDedicatedServerContext server = context.worldBuilder().createServer(ServerStart.properties());
           TestDedicatedServerConnection connection = server.connect()){
          connection.waitForChunksRender();
          context.waitTicks(20);
@@ -100,6 +100,8 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          check(server.computeOnServer(minecraftServer -> Preset.current(Features.all())) == Preset.MAX_PERFORMANCE, "a new install is not on maxPerformance");
          check(server.computeOnServer(minecraftServer -> Features.all().stream().allMatch(Feature::isActive)), "a new install has a feature off");
          server.runCommand("pulse preset");
+         server.runCommand("pulse clients");
+         check(server.computeOnServer(minecraftServer -> PulseProtocol.playersWithPulseNet(minecraftServer).size()) == 1, "the one client, which has PulseNet, was not counted");
          server.runCommand("pulse preset allDisabled");
          check(server.computeOnServer(minecraftServer -> Features.all().stream().noneMatch(Feature::isActive)), "allDisabled left a feature on");
          server.runCommand("pulse preset minimalImpact");
@@ -114,7 +116,7 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
          // Without permission every button is shown and none can be clicked
          server.runCommand("execute as " + player + " run pulse gui");
          context.waitTicks(10);
-         clickGui(server, 19, false);
+         clickGui(server, 10, false);
          check(server.computeOnServer(minecraftServer -> Features.all().getFirst().isActive()), "a player without permission changed a feature");
          server.runOnServer(minecraftServer -> SguiUtils.getCurrentGui(minecraftServer.getPlayerList().getPlayers().getFirst()).close());
          server.runCommand("op " + player);
@@ -128,19 +130,26 @@ public class ProbeEndToEndTest implements FabricClientGameTest {
                }));
          check(context.computeOnClient(client -> client.gui.screen() != null), "the client shows no screen for the settings");
          context.takeScreenshot("pulsenet-settings");
-         // Slot 19 is the first feature, slot 11 the minimalImpact preset, slot 14 the first other setting (a switch)
-         clickGui(server, 19, false);
+         // Tooltips for the icon, two features and a setting. A slot is 36 pixels at the test window's size
+         int[] hovered = {4, 10, 15, 42};
+         for(int slot : hovered){
+            context.getInput().setCursorPos(282 + 36 * (slot % 9), 69 + 36 * (slot / 9));
+            context.waitTicks(2);
+            context.takeScreenshot("pulsenet-settings-tooltip-" + slot);
+         }
+         // Slot 10 is the first feature, slot 1 the minimalImpact preset, slot 28 the first other setting (a switch)
+         clickGui(server, 10, false);
          check(server.computeOnServer(minecraftServer -> !Features.all().getFirst().isActive()), "clicking a feature did not turn it off");
-         clickGui(server, 19, false);
+         clickGui(server, 10, false);
          check(server.computeOnServer(minecraftServer -> Features.all().getFirst().isActive()), "clicking it again did not turn it back on");
-         clickGui(server, 11, false);
+         clickGui(server, 1, false);
          check(server.computeOnServer(minecraftServer -> Preset.current(Features.all())) == Preset.MINIMAL_IMPACT, "clicking a preset did not load it");
-         clickGui(server, 12, false);
+         clickGui(server, 2, false);
          check(server.computeOnServer(minecraftServer -> Preset.current(Features.all())) == Preset.MAX_PERFORMANCE, "clicking maxPerformance did not load it");
          boolean probeWasOn = server.computeOnServer(minecraftServer -> PulseNet.CONFIG.getBoolean(PulseConfig.PROBE_ENABLED));
-         clickGui(server, 14, false);
+         clickGui(server, 28, false);
          check(server.computeOnServer(minecraftServer -> PulseNet.CONFIG.getBoolean(PulseConfig.PROBE_ENABLED)) != probeWasOn, "clicking a switch did not flip it");
-         clickGui(server, 14, true);
+         clickGui(server, 28, true);
          check(server.computeOnServer(minecraftServer -> PulseNet.CONFIG.getBoolean(PulseConfig.PROBE_ENABLED)), "right click did not reset the switch to its default");
          context.waitTicks(10);
          context.takeScreenshot("pulsenet-settings-after-clicks");

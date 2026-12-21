@@ -106,7 +106,7 @@ Every optimization is in one of two groups, and three presets switch them togeth
 A preset sets the optimizations and nothing else. The probe and the numbers that tune an optimization stay as they are. An optimization that a preset turns on is put on `auto`, so it still steps aside for a mod that does the same job. You can switch any one of them by itself afterwards with `/pulse config` or in the settings menu.
 
 ## Optimizations
-Each optimization is named with its setting in `config/pulse.properties`. The numbers come from the mod's own bench scenarios, run with the optimization off and on by turns on Minecraft 26.4.
+Each optimization is named with its setting in `config/pulse.properties`. The numbers were measured on Minecraft 26.4 with the optimization off and on by turns.
 
 ### Sending
 **Lazy packet submission** (`lazyPacketSubmission`). Vanilla hands every packet to a network thread as a task of its own, and each hand-over wakes that thread if it is asleep. With one player it rarely is. With many players spread over several network threads it nearly always is, and waking them becomes most of what the server thread does. PulseNet queues a packet that is not to be flushed yet without the wake-up, and the flush that follows wakes the thread once. VMP does the same, so PulseNet leaves this to VMP when both are installed.
@@ -157,9 +157,11 @@ A client without PulseNet is spoken to in the vanilla protocol, so vanilla clien
 `/pulse gui` opens a chest menu with everything in one place:
 
 - **Presets.** The three presets, with the current one highlighted. Click one to load it.
-- **Optimizations.** One button each, green when running, gray when off and orange when it has stepped aside for another mod. The tooltip explains what it does, which preset it belongs to and why it is not running. Click to turn it on or off. For an optimization that gives way to another mod, right click forces it on anyway.
+- **Optimizations.** One button each, green when running, gray when off and orange when it has stepped aside for another mod. The tooltip says what it does, whether it affects vanilla behavior and why it is not running. Click to turn it on or off. For an optimization that gives way to another mod, right click forces it on anyway.
 - **Other settings.** Switches toggle on a click. Numbers and lists open a text field. Right click resets a setting to its default.
 - **Reload.** Reads `config/pulse.properties` again.
+
+The PulseNet icon at the top shows the version, the current preset and how many players online have PulseNet on their client.
 
 Every change takes effect at once and is saved. The menu checks the same permission nodes as the commands, so a player who may open it but not change a setting can only look. The icons come from BorisLib's resource pack if your server hosts it, and show as vanilla items otherwise.
 
@@ -169,7 +171,6 @@ PulseNet counts what each player's connection really sends: packets and bytes pe
 - **Probe.** `/pulse probe` shows the whole server, `/pulse probe player <player>` shows one player, and `/pulse probe top` shows the busiest packet types. `/pulse probe reset` starts a new window and `/pulse probe dump` writes it to a CSV in `pulsenet-probe/`.
 - **Traffic by mod.** A server-side mod sends vanilla packet types, so counting by type cannot say which mod to look at. With `probeSources` on, a sample of the sends has its call stack read, and `/pulse probe sources` lists who asked for the packets. `arcananovum > borislib > minecraft:ServerLevel` is Arcana Novum calling BorisLib calling vanilla's `sendParticles`, and `minecraft:ServerEntity` is vanilla's own entity tracking. `/pulse probe sources <mod>` breaks one mod's sends down by class. Sizes are estimates from each packet type's average, within 2% of the real total in testing. It reads at most `probeSourceSamples` stacks a second however busy the server is, and costs nothing while off. A mod that queues packets for another mod to send later shows up as that other mod.
 - **Client probe.** On a client with PulseNet: frame times, how long each frame spends handling packets, what the network thread receives, how many particles are alive and every chunk batch the client times. On a server with PulseNet, the server's reset and dump commands collect it too, so one command gives both ends of the same window.
-- **Bench scenarios.** The numbers in this README come from repeatable load scenarios that ship with the mod as development tools. See [Bench](#bench).
 
 ## Commands
 ### General
@@ -177,6 +178,7 @@ PulseNet counts what each player's connection really sends: packets and bytes pe
 * ```/pulse gui``` Opens the settings menu.
 * ```/pulse reload``` Reloads `config/pulse.properties`.
 * ```/pulse features``` Lists each optimization, whether it is running, why not if it is not, and which preset it belongs to.
+* ```/pulse clients``` Says how many of the players online have PulseNet on their client, and who.
 * ```/pulse preset``` Lists the presets and says which one the optimizations are set as.
 * ```/pulse preset <allDisabled|minimalImpact|maxPerformance>``` Loads a preset and saves the file.
 * ```/pulse config``` Lists all settings. See [Configuration](#configuration).
@@ -190,26 +192,6 @@ PulseNet counts what each player's connection really sends: packets and bytes pe
 * ```/pulse probe sources <mod>``` Shows one mod's packets by which of its classes they came through.
 * ```/pulse probe reset``` Starts a new measurement window, on the server and on clients with PulseNet.
 * ```/pulse probe dump [<label>]``` Writes the window to a CSV in `pulsenet-probe/`, plus one CSV per client with PulseNet.
-
-### Bench
-These are development tools. They exist when the game is run from Gradle, and in a released jar only when it is started with `-Dpulsenet.dev=true`.
-* ```/pulse bench <scenario> [<amount>]``` Runs a bench scenario around you, or around the first player online when run from the console, and writes its CSVs. The amount is in ticks, or in teleports for the two chunk scenarios.
-* ```/pulse bench <scenario> [<amount>] crowd``` The same, with every other player online brought to stand around you for the run and put back afterwards.
-* ```/pulse bench stop``` Ends the running scenario without writing results.
-* ```/pulseclient bench allow``` On a client with PulseNet: lets bench runs on this server make this client hit, break blocks and click in its inventory, which the `interact` scenario needs. Off by default, and off again on every new connection.
-* ```/pulseclient bench deny``` Takes that permission back.
-
-Each run sets its scene up at a test site, measures a fixed window on the server and on clients with PulseNet, writes the CSVs and puts everything back.
-
-| Scenario | What it plays |
-|---|---|
-| `idle` | A player standing still. |
-| `particles`, `particlesearly`, `particleslate` | An altar's worth of particles, sent during the tick, before it or after it. |
-| `particlestress`, `stressplain`, `stressbundled` | What BorisLib's `testmod particlestress` sends, and the same load sent packet by packet or in bundles. |
-| `holders`, `entities` | A field of animated Polymer display entities, and mobs walked in circles. |
-| `herd`, `pen` | Mobs left to wander a roomy pen, or packed into a small one. |
-| `interact` | A player hitting, breaking blocks and clicking in their inventory. Needs a client with PulseNet that has run `/pulseclient bench allow`. |
-| `chunks`, `chunkholders` | Teleports that reload the whole view, without and with display entities in it. |
 
 ### Client
 These exist on a client with PulseNet, on any server.
@@ -268,9 +250,9 @@ PulseNet uses Fabric API's permission API for command permissions, so it works w
 | `pulsenet.gui` | `GAMEMASTERS` | Open the settings menu via `/pulse gui` |
 | `pulsenet.reload` | `GAMEMASTERS` | Reload the config file, by command or in the settings menu |
 | `pulsenet.features` | `GAMEMASTERS` | List the optimizations and their state |
+| `pulsenet.clients` | `GAMEMASTERS` | See how many players have PulseNet on their client via `/pulse clients` |
 | `pulsenet.preset` | `GAMEMASTERS` | List the presets and load one, by command or in the settings menu |
 | `pulsenet.probe` | `GAMEMASTERS` | View, reset and export measured traffic |
-| `pulsenet.bench` | `GAMEMASTERS` | Run and stop bench scenarios (development tool, see [Bench](#bench)) |
 
 ### Config Commands
 `<name>` is the setting's name in lower case. For example, the nodes for `thinMobVelocity` are `pulsenet.config.thinmobvelocity.get` and `pulsenet.config.thinmobvelocity.set`. The settings menu checks the `set` node before it changes a setting.

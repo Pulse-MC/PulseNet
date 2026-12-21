@@ -184,7 +184,7 @@ public class BenchScenariosTest implements FabricClientGameTest {
          throw new AssertionError("could not clear " + output, e);
       }
       
-      Properties properties = new Properties();
+      Properties properties = ServerStart.properties();
       properties.setProperty("view-distance", "10");
       // The harness allows one player unless told otherwise
       properties.setProperty("max-players", String.valueOf(BOTS + 10));

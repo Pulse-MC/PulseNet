@@ -46,7 +46,7 @@ public class JfrCrossCheckTest implements FabricClientGameTest {
       Path output = Path.of(System.getProperty(OUTPUT, "jfr-check"));
       
       ServerStart.checkEula();
-      try(TestDedicatedServerContext server = context.worldBuilder().createServer();
+      try(TestDedicatedServerContext server = context.worldBuilder().createServer(ServerStart.properties());
           TestDedicatedServerConnection connection = server.connect()){
          connection.waitForChunksRender();
          context.waitTicks(40);

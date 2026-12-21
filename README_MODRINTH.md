@@ -69,6 +69,7 @@ I've partnered with **[RealisticNode](https://realisticnode.com/boris)** for Min
 * `/pulse gui` Opens the settings menu, with every preset, optimization and setting.
 * `/pulse preset [<allDisabled|minimalImpact|maxPerformance>]` Shows the presets, or loads one.
 * `/pulse features` Lists each optimization, whether it is running and why not if it is not.
+* `/pulse clients` Says how many of the players online have PulseNet on their client.
 * `/pulse probe` Shows measured traffic for the whole server.
 * `/pulse probe top` and `/pulse probe player <player>` Show the busiest packet types, and one player's traffic.
 * `/pulse probe sources [<mod>]` Shows which mods the packets came from.

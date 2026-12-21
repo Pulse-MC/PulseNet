@@ -33,6 +33,7 @@ public class CommandRegisterCallback {
             .executes(PulseNetCommands::getVersion)
             .then(literal("reload").requires(pulsePermission("reload", PermissionLevel.GAMEMASTERS)).executes(PulseNetCommands::reloadConfig))
             .then(literal("features").requires(pulsePermission("features", PermissionLevel.GAMEMASTERS)).executes(PulseNetCommands::listFeatures))
+            .then(literal("clients").requires(pulsePermission("clients", PermissionLevel.GAMEMASTERS)).executes(PulseNetCommands::listClients))
             .then(literal("gui").requires(pulsePermission("gui", PermissionLevel.GAMEMASTERS)).executes(PulseNetCommands::openGui))
             .then(presetCommand())
             .then(literal("probe").requires(pulsePermission("probe", PermissionLevel.GAMEMASTERS))

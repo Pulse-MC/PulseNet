@@ -1,9 +1,11 @@
 package net.borisshoes.pulsenet;
 
+import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.borisshoes.borislib.config.ConfigManager;
 import net.borisshoes.pulsenet.callbacks.*;
 import net.borisshoes.pulsenet.feature.Feature;
 import net.borisshoes.pulsenet.feature.Features;
+import net.borisshoes.pulsenet.gui.PulseConfigGui;
 import net.borisshoes.pulsenet.network.probe.PacketSources;
 import net.borisshoes.pulsenet.network.protocol.PulseProtocol;
 import net.fabricmc.api.ModInitializer;
@@ -29,6 +31,8 @@ public class PulseNet implements ModInitializer {
    public void onInitialize(){
       PacketSources.setLookup(PulseNet::modOfClassFile);
       PulseProtocol.register();
+      PulseConfigGui.registerIcon();
+      PolymerResourcePackUtils.addModAssets(MOD_ID);
       
       CommandRegistrationCallback.EVENT.register(CommandRegisterCallback::registerCommands);
       ServerLifecycleEvents.SERVER_STARTING.register(ServerStartingCallback::serverStarting);

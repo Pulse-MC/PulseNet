@@ -46,7 +46,7 @@ class CommandTreeTest {
       CommandRegisterCallback.registerCommands(dispatcher, false);
       CommandNode<CommandSourceStack> pulse = dispatcher.getRoot().getChild("pulse");
       assertNull(pulse.getChild("bench"));
-      for(String sub : new String[]{"reload", "features", "gui", "preset", "probe"}){
+      for(String sub : new String[]{"reload", "features", "clients", "gui", "preset", "probe"}){
          assertNotNull(pulse.getChild(sub), "/pulse " + sub + " is missing");
       }
    }
@@ -55,7 +55,7 @@ class CommandTreeTest {
    void registersEverySubcommandAndTheConfigCommand(){
       CommandNode<CommandSourceStack> pulse = registered().getRoot().getChild("pulse");
       assertNotNull(pulse);
-      for(String sub : new String[]{"reload", "features", "gui", "preset", "bench", "probe", "config"}){
+      for(String sub : new String[]{"reload", "features", "clients", "gui", "preset", "bench", "probe", "config"}){
          assertNotNull(pulse.getChild(sub), "/pulse " + sub + " is missing");
       }
       for(String preset : new String[]{"allDisabled", "minimalImpact", "maxPerformance"}){

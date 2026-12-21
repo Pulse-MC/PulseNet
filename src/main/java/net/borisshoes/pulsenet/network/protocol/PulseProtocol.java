@@ -7,7 +7,10 @@ import net.borisshoes.pulsenet.network.ClientReports;
 import net.borisshoes.pulsenet.network.container.PacketContainer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
 
 // A vanilla client never registers these channels or sends a hello, so nothing here reaches it
 public class PulseProtocol {
@@ -54,6 +57,10 @@ public class PulseProtocol {
    
    public static boolean hasPulseNet(ServerPlayer player){
       return clientProtocol(player) > 0;
+   }
+   
+   public static List<ServerPlayer> playersWithPulseNet(MinecraftServer server){
+      return server.getPlayerList().getPlayers().stream().filter(PulseProtocol::hasPulseNet).toList();
    }
    
    public static boolean allowsBench(ServerPlayer player){

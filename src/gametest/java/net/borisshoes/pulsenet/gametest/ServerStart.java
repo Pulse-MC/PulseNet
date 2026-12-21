@@ -3,6 +3,7 @@ package net.borisshoes.pulsenet.gametest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
 
 /**
  * The dedicated server will not start without an agreed {@code eula.txt} in the run folder. Loom
@@ -15,6 +16,16 @@ import java.nio.file.Path;
 final class ServerStart {
    
    private ServerStart(){
+   }
+   
+   /**
+    * The server properties every test starts from: only the port, when {@code -PtestPort} asked for one.
+    */
+   static Properties properties(){
+      Properties properties = new Properties();
+      String port = System.getProperty("pulsenet.test.port");
+      if(port != null) properties.setProperty("server-port", port);
+      return properties;
    }
    
    /**

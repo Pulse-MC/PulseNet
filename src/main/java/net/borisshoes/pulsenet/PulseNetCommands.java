@@ -13,6 +13,7 @@ import net.borisshoes.pulsenet.mixins.PlayerChunkSenderAccessor;
 import net.borisshoes.pulsenet.network.ClientReports;
 import net.borisshoes.pulsenet.network.NetworkThreads;
 import net.borisshoes.pulsenet.network.probe.*;
+import net.borisshoes.pulsenet.network.protocol.PulseProtocol;
 import net.borisshoes.pulsenet.utils.ProbeUtils;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 import static net.borisshoes.pulsenet.PulseNet.CONFIG;
 
@@ -106,6 +108,17 @@ public class PulseNetCommands {
    public static int getVersion(CommandContext<CommandSourceStack> ctx){
       ctx.getSource().sendSuccess(() -> Component.literal("PulseNet " + FabricLoader.getInstance().getModContainer(PulseNet.MOD_ID).get().getMetadata().getVersion().getFriendlyString()), false);
       return 1;
+   }
+   
+   public static int listClients(CommandContext<CommandSourceStack> ctx){
+      MinecraftServer server = ctx.getSource().getServer();
+      List<ServerPlayer> withPulseNet = PulseProtocol.playersWithPulseNet(server);
+      ctx.getSource().sendSuccess(() -> Component.translatable("command.pulsenet.clients", withPulseNet.size(), server.getPlayerList().getPlayerCount()).withStyle(ChatFormatting.GOLD), false);
+      if(!withPulseNet.isEmpty()){
+         String names = withPulseNet.stream().map(ServerPlayer::getPlainTextName).sorted().collect(Collectors.joining(", "));
+         ctx.getSource().sendSuccess(() -> Component.literal(names).withStyle(ChatFormatting.GRAY), false);
+      }
+      return withPulseNet.size();
    }
    
    public static int openGui(CommandContext<CommandSourceStack> ctx){

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pulsenet:item/gui/icon"
+  }
+}

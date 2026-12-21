@@ -4,6 +4,7 @@ import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.AnvilInputGui;
 import eu.pb4.sgui.api.gui.SimpleGui;
+import net.borisshoes.borislib.BorisLib;
 import net.borisshoes.borislib.config.ConfigValue;
 import net.borisshoes.borislib.config.values.BooleanConfigValue;
 import net.borisshoes.borislib.gui.GraphicalItem;
@@ -13,10 +14,13 @@ import net.borisshoes.pulsenet.PulseConfig;
 import net.borisshoes.pulsenet.feature.Feature;
 import net.borisshoes.pulsenet.feature.Features;
 import net.borisshoes.pulsenet.feature.Preset;
+import net.borisshoes.pulsenet.network.protocol.PulseProtocol;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.inventory.MenuType;
@@ -32,14 +36,22 @@ import static net.borisshoes.pulsenet.PulseNet.*;
 
 public class PulseConfigGui extends SimpleGui {
    
-   public static final int COLOR = 0xE83A5C;
+   public static final int COLOR = 0xA81C2B;
    private static final int ON_COLOR = 0x55FF55;
    private static final int OFF_COLOR = 0x777777;
    private static final int ASIDE_COLOR = 0xFFAA00;
-   private static final int[] PRESET_SLOTS = {10, 11, 12};
-   private static final int[] FEATURE_SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
-   private static final int[] SETTING_SLOTS = {14, 15, 16, 37, 38, 39, 40, 41, 42, 43};
-   private static final int LORE_WIDTH = 46;
+   private static final int[] PRESET_SLOTS = {0, 1, 2};
+   private static final int[] FEATURE_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+   private static final int[] SWITCH_SLOTS = {28, 29, 30, 31, 32, 33, 34};
+   private static final int[] VALUE_SLOTS = {37, 38, 39, 40, 41, 42, 43};
+   private static final int LORE_WIDTH = 40;
+   
+   public static GraphicalItem.GraphicElement ICON;
+   
+   // Not a static initializer: BorisLib registers items when it loads, which the unit tests cannot do
+   public static void registerIcon(){
+      ICON = BorisLib.registerGraphicItem(new GraphicalItem.GraphicElement(pulseId("icon"), Items.REDSTONE_BLOCK, false));
+   }
    
    public PulseConfigGui(ServerPlayer player){
       super(MenuType.GENERIC_9x6, player, false);
@@ -61,17 +73,23 @@ public class PulseConfigGui extends SimpleGui {
          setSlot(FEATURE_SLOTS[i], featureButton(features.get(i)));
       }
       
-      int slot = 0;
+      int switches = 0, values = 0;
       for(ConfigValue value : CONFIG.values){
-         if(isFeatureSetting(value) || slot >= SETTING_SLOTS.length) continue;
-         setSlot(SETTING_SLOTS[slot++], settingButton(value));
+         if(isFeatureSetting(value)) continue;
+         if(value instanceof BooleanConfigValue){
+            if(switches < SWITCH_SLOTS.length) setSlot(SWITCH_SLOTS[switches++], settingButton(value));
+         }else if(values < VALUE_SLOTS.length){
+            setSlot(VALUE_SLOTS[values++], settingButton(value));
+         }
       }
       
       String version = FabricLoader.getInstance().getModContainer(MOD_ID).map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("?");
-      setSlot(4, GuiElementBuilder.from(new ItemStack(Items.HEART_OF_THE_SEA)).hideDefaultTooltip().splitLines(false)
+      Component preset = current == null ? Component.translatable("gui.pulsenet.preset_custom") : Component.translatable("gui.pulsenet.preset_now", name(current.id()));
+      setSlot(4, GuiElementBuilder.from(GraphicalItem.with(ICON)).hideDefaultTooltip().splitLines(false)
             .setName(Component.translatable("gui.pulsenet.info", version).withColor(COLOR))
-            .addLoreLine(TextUtils.removeItalics(Component.translatable(current == null ? "gui.pulsenet.preset_custom" : "gui.pulsenet.preset_current", current == null ? "" : current.id()).withStyle(ChatFormatting.GRAY))));
-      setSlot(45, GuiElementBuilder.from(GraphicalItem.with(GraphicalItem.CANCEL)).hideDefaultTooltip().splitLines(false)
+            .addLoreLine(TextUtils.removeItalics(preset.copy().withStyle(ChatFormatting.GRAY)))
+            .addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.clients", PulseProtocol.playersWithPulseNet(player.level().getServer()).size()).withStyle(ChatFormatting.GRAY))));
+      setSlot(45, GuiElementBuilder.from(GraphicalItem.withColor(GraphicalItem.ARROW_LEFT, COLOR)).hideDefaultTooltip().splitLines(false)
             .setName(Component.translatable("gui.pulsenet.close").withStyle(ChatFormatting.RED))
             .setCallback(clickType -> close()));
       setSlot(53, GuiElementBuilder.from(GraphicalItem.withColor(GraphicalItem.REFRESH, COLOR)).hideDefaultTooltip().splitLines(false)
@@ -93,13 +111,13 @@ public class PulseConfigGui extends SimpleGui {
          case MINIMAL_IMPACT -> new ItemStack(Items.FEATHER);
          case MAX_PERFORMANCE -> new ItemStack(Items.NETHER_STAR);
       };
+      icon.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, preset == current);
       GuiElementBuilder element = GuiElementBuilder.from(icon).hideDefaultTooltip().splitLines(false);
-      element.setName(Component.translatable("gui.pulsenet.preset", preset.id()).withColor(COLOR));
-      addWrapped(element, "gui.pulsenet.preset." + preset.id(), ChatFormatting.GRAY);
+      element.setName(title(preset.id(), COLOR));
+      addWrapped(element, "gui.pulsenet.desc." + preset.id(), ChatFormatting.GRAY);
       element.addLoreLine(Component.empty());
       if(preset == current){
          element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.preset_loaded").withStyle(ChatFormatting.GREEN)));
-         element.glow();
       }else if(allowed("preset")){
          element.addLoreLine(clickLine("gui.borislib.click", "gui.pulsenet.preset_load"));
          element.setCallback(clickType -> {
@@ -119,21 +137,23 @@ public class PulseConfigGui extends SimpleGui {
       boolean steppedAside = state.givesWayTo() != null || state.needs() != null;
       int color = state.active() ? ON_COLOR : steppedAside ? ASIDE_COLOR : OFF_COLOR;
       GuiElementBuilder element = GuiElementBuilder.from(GraphicalItem.withColor(GraphicalItem.ORB, color)).hideDefaultTooltip().splitLines(false);
-      element.setName(Component.literal(feature.id()).withColor(color));
+      element.setName(title(feature.id(), color));
+      addWrapped(element, "gui.pulsenet.desc." + feature.id(), ChatFormatting.GRAY);
+      element.addLoreLine(Component.empty());
       
       Component status;
       if(state.givesWayTo() != null){
          status = Component.translatable("gui.pulsenet.feature.gives_way", state.givesWayTo());
       }else if(state.needs() != null){
-         status = Component.translatable("gui.pulsenet.feature.needs", state.needs());
+         status = Component.translatable("gui.pulsenet.feature.needs", name(state.needs()));
+      }else if(state.active()){
+         status = Component.translatable(feature.mode() == Feature.Mode.ON ? "gui.pulsenet.feature.forced" : "gui.pulsenet.feature.on");
       }else{
-         status = Component.translatable(state.active() ? "gui.pulsenet.feature.on" : "gui.pulsenet.feature.off");
+         status = Component.translatable("gui.pulsenet.feature.off");
       }
       element.addLoreLine(TextUtils.removeItalics(status.copy().withColor(color)));
-      element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.value", feature.mode().getSerializedName()).withStyle(ChatFormatting.DARK_GRAY)));
-      element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.feature.preset", Preset.of(feature).id()).withStyle(ChatFormatting.DARK_GRAY)));
-      element.addLoreLine(Component.empty());
-      addWrapped(element, ConfigValue.getTranslation(feature.id(), MOD_ID, "comment"), ChatFormatting.GRAY);
+      boolean invisible = feature.impact() == Feature.Impact.INVISIBLE;
+      element.addLoreLine(TextUtils.removeItalics(Component.translatable(invisible ? "gui.pulsenet.impact.invisible" : "gui.pulsenet.impact.slight").withStyle(invisible ? ChatFormatting.DARK_GRAY : ChatFormatting.YELLOW)));
       element.addLoreLine(Component.empty());
       
       if(!allowed(setNode(feature.id()))){
@@ -160,11 +180,11 @@ public class PulseConfigGui extends SimpleGui {
       boolean on = flag && Boolean.parseBoolean(value.getValueString());
       ItemStack icon = flag ? GraphicalItem.withColor(GraphicalItem.ORB, on ? ON_COLOR : OFF_COLOR) : new ItemStack(Items.PAPER);
       GuiElementBuilder element = GuiElementBuilder.from(icon).hideDefaultTooltip().splitLines(false);
-      element.setName(Component.literal(value.getName()).withColor(flag ? (on ? ON_COLOR : OFF_COLOR) : COLOR));
-      element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.value", display(value.getValueString())).withStyle(ChatFormatting.WHITE)));
-      element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.default", display(value.getDefaultValueString())).withStyle(ChatFormatting.DARK_GRAY)));
+      element.setName(title(value.getName(), flag ? (on ? ON_COLOR : OFF_COLOR) : COLOR));
+      addWrapped(element, "gui.pulsenet.desc." + value.getName(), ChatFormatting.GRAY);
       element.addLoreLine(Component.empty());
-      addWrapped(element, value.getComment(MOD_ID), ChatFormatting.GRAY);
+      element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.current", display(value.getValueString())).withStyle(ChatFormatting.WHITE)));
+      element.addLoreLine(TextUtils.removeItalics(Component.translatable("gui.pulsenet.default", display(value.getDefaultValueString())).withStyle(ChatFormatting.DARK_GRAY)));
       element.addLoreLine(Component.empty());
       
       if(!allowed(setNode(value.getName()))){
@@ -217,6 +237,14 @@ public class PulseConfigGui extends SimpleGui {
       return "config." + settingName.toLowerCase(Locale.ROOT) + ".set";
    }
    
+   private static MutableComponent name(String id){
+      return Component.translatable("gui.pulsenet.name." + id);
+   }
+   
+   private static Component title(String id, int color){
+      return Component.translatable("gui.pulsenet.titled", name(id).withColor(color), id).withStyle(ChatFormatting.DARK_GRAY);
+   }
+   
    private static Component noPermission(){
       return TextUtils.removeItalics(Component.translatable("gui.pulsenet.no_permission").withStyle(ChatFormatting.RED));
    }
@@ -263,7 +291,7 @@ public class PulseConfigGui extends SimpleGui {
          super(parent.getPlayer(), false);
          this.parent = parent;
          this.value = value;
-         setTitle(Component.literal(value.getName()));
+         setTitle(name(value.getName()));
          setDefaultInputValue(value.getValueString());
          update();
       }
@@ -289,7 +317,7 @@ public class PulseConfigGui extends SimpleGui {
             return;
          }
          setSlot(2, GuiElementBuilder.from(GraphicalItem.with(GraphicalItem.CONFIRM)).hideDefaultTooltip().splitLines(false)
-               .setName(Component.translatable("gui.pulsenet.value", String.valueOf(parsed)).withStyle(ChatFormatting.GREEN))
+               .setName(Component.literal(display(String.valueOf(parsed))).withStyle(ChatFormatting.GREEN))
                .addLoreLine(clickLine("gui.borislib.click", "gui.pulsenet.setting.confirm"))
                .setCallback(clickType -> {
                   done = true;
